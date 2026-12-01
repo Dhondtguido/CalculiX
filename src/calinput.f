@@ -1056,7 +1056,7 @@ c
 !     
       elseif(textpart(1)(1:9).eq.'*TOPOLOGY') then
         call topology(inpc,textpart,istep,istat,n,iline,ipol,
-     &       inl,ipoinp,inp,ipoinpc,ne,ier)
+     &       inl,ipoinp,inp,ipoinpc,ne,ipkon,ier)
 !     
       elseif(textpart(1)(1:12).eq.'*SENSITIVITY') then
         call sensitivitys(inpc,textpart,nmethod,
