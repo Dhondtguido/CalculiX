@@ -1,15 +1,7 @@
 name: Windows B31T B31E executable
 
+# Temporarily manual-only while the FRD integration fix is reviewed.
 on:
-  push:
-    branches:
-      - feature/native-b31t-b31e
-    paths:
-      - .github/workflows/windows-native-beams.yml
-      - CMakeLists.txt
-      - cmake/**
-      - src/**
-      - validation/**
   workflow_dispatch:
 
 permissions:
@@ -80,7 +72,7 @@ jobs:
           mkdir -p windows-smoke
           cp validation/1[67]_native_*.inp windows-smoke/
           cp validation/19_*.inp validation/20_*.inp validation/21_*.inp windows-smoke/
-          cp validation/2[2-9]_*.inp validation/3[0-7]_*.inp windows-smoke/
+          cp validation/2[2-9]_*.inp validation/3[0-9]_*.inp windows-smoke/
           cd windows-smoke
           for inp in *.inp; do
             stem="${inp%.inp}"
@@ -96,6 +88,7 @@ jobs:
           python ../validation/check_ccx_beam_conventions.py
           python ../validation/check_abaqus_section_offsets.py
           python ../validation/check_beam_forces_releases.py
+          python ../validation/check_native_beam_frd.py
 
       - name: Create Windows portable solver distribution
         run: |
