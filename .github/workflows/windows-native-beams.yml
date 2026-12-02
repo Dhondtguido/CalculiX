@@ -1,11 +1,7 @@
 name: Windows B31T B31E executable
 
+# Temporarily manual-only while the FRD integration fix is reviewed.
 on:
-  push:
-    branches:
-      - feature/native-b31t-b31e
-    paths:
-      - .github/workflows/windows-native-beams.yml
   workflow_dispatch:
 
 permissions:
