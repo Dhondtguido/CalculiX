@@ -4,7 +4,7 @@ CalculiX can be build using either make or CMake.
 
 Building with make requires manual adjustment of `src/Makefile` to set the correct paths to the required dependencies.
 
-Building with CMake is currently tested on Linux only but CMake will automatically discover dependencies if they are installed to standard paths. In this case the CMake build works out of the box without any further configuration.
+Building with CMake is tested on Linux and macOS (see section 2.5) and CMake will automatically discover dependencies if they are installed to standard paths. In this case the CMake build works out of the box without any further configuration.
 
 ## 1. Prerequisites
 
@@ -129,3 +129,32 @@ cmake --preset gnu-lp64 \
   -DCCX_SOURCE_EXCLUDES=myfile.f \
   -DCCX_SOURCE_ADDITIONS=/path/to/myfile_alt.f
 ```
+
+### 2.5 Building on macOS
+
+On macOS, `gcc` is Apple Clang (no OpenMP, no Fortran), so pass the GCC compilers from Homebrew or MacPorts explicitly when using the `gnu-*` presets. Dependencies installed by either package manager are found without further configuration. Neither of them packages SPOOLES, so either build it from source and point CMake at it (see section 2.3), or use PaStiX where it is available.
+
+__Homebrew__ (provides ARPACK; BLAS/LAPACK come from Apple Accelerate):
+```
+brew install gcc cmake arpack
+cmake --preset gnu-lp64 \
+  -DCMAKE_C_COMPILER=gcc-16 \
+  -DCMAKE_Fortran_COMPILER=gfortran-16 \
+  -DSPOOLES_LIBRARY_DIR=/path/to/spooles.2.2/spooles.a \
+  -DSPOOLES_INCLUDE_DIR=/path/to/spooles.2.2
+cmake --build --preset gnu-lp64 -j
+```
+Replace `16` with the major version of the installed `gcc` formula.
+
+__MacPorts__ (provides OpenBLAS, ARPACK and PaStiX):
+```
+sudo port install gcc15 cmake arpack +openblas pastix +openblas
+cmake --preset gnu-lp64 \
+  -DCMAKE_C_COMPILER=gcc-mp-15 \
+  -DCMAKE_Fortran_COMPILER=gfortran-mp-15 \
+  -DSPOOLES=OFF -DPASTIX=ON
+cmake --build --preset gnu-lp64 -j
+```
+The MacPorts PaStiX is built with 32-bit integers, so use `gnu-lp64` (not `gnu-ilp64`) and ignore the warning about this combination being untested. SPOOLES built from source can be added as in the Homebrew example.
+
+Machine-specific settings such as these are best kept in a `CMakeUserPresets.json` that inherits from `gnu-lp64`.

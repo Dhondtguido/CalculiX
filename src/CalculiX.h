@@ -22,8 +22,9 @@
 #define IRIX 2
 #define IRIX64 3
 #define HP 4
+#define Darwin 5
 
-#if ARCH == Linux
+#if ARCH == Linux || ARCH == Darwin
 #define FORTRAN(A,B) A##_  B
 #elif ARCH == IRIX || ARCH == IRIX64
 #define FORTRAN(A,B) A##_##B
@@ -31,7 +32,7 @@
 #define FORTRAN(A,B) A##B
 #endif
 
-#if ARCH == Linux
+#if ARCH == Linux || ARCH == Darwin
 #define CEE(A,B) A##_  B
 #elif ARCH == IRIX || ARCH == IRIX64
 #define CEE(A,B) A##_##B
