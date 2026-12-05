@@ -70,15 +70,8 @@ set_source_files_properties(
 )
 
 add_library(ccx ${SOURCES})
-# Map the host platform to the CalculiX ARCH code. The sources expect one of
-# Linux/IRIX/IRIX64/HP; macOS uses a gfortran symbol-naming convention identical
-# to Linux, so it maps to "Linux" (see the Mac OS X installation guide, Feb. 2015).
-set(CCX_ARCH_CODE "${CMAKE_SYSTEM_NAME}")
-if(CCX_ARCH_CODE STREQUAL "Darwin")
-  set(CCX_ARCH_CODE "Linux")
-endif()
 target_compile_definitions(ccx PUBLIC
-  ARCH=${CCX_ARCH_CODE}
+  ARCH=${CMAKE_SYSTEM_NAME}
   MATRIXSTORAGE
 )
 target_link_libraries(ccx PUBLIC flags)
