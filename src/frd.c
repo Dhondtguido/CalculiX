@@ -53,7 +53,7 @@ void frd(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne0,
   
   FILE *f1;
   
-  char c[2]="C",m1[4]=" -1",m2[4]=" -2",m3[4]=" -3",
+  char c[2]="C",m1[4]=" -1",m2[4]=" -2",m3[4]=" -3",version[81],
     p0[6]="    0",p1[6]="    1",p2[6]="    2",p3[6]="    3",p4[6]="    4",
     p5[6]="    5",p6[6]="    6",p7[6]="    7",p8[6]="    8",p9[6]="    9",
     p10[6]="   10",p11[6]="   11",
@@ -202,7 +202,8 @@ void frd(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne0,
     fprintf(f1,"%5sUTIME              %8s                                        \n",p1,newclock);
     fprintf(f1,"%5sUHOST                                                              \n",p1);
     fprintf(f1,"%5sUPGM               CalculiX                                        \n",p1);
-    fprintf(f1,"%5sUVERSION           Version DEVELOPMENT                             \n",p1);
+    snprintf(version,81,"Version %s",ccx_version);
+    fprintf(f1,"%5sUVERSION           %-48.48s\n",p1,version);
     fprintf(f1,"%5sUCOMPILETIME       %-48.48s\n",p1,ccx_compiletime);
     fprintf(f1,"%5sUDIR                                                               \n",p1);
     fprintf(f1,"%5sUDBN                                                               \n",p1);

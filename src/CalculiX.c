@@ -125,7 +125,7 @@ int main(int argc,char *argv[])
 	strcpy2(jobnamec,argv[i+1],132);
 	strcpy1(jobnamef,argv[i+1],132);jin++;break;}
       if(strcmp1(argv[i],"-v")==0){
-	printf("\nThis is Version DEVELOPMENT\n\n");
+	printf("\nThis is Version %s\n\n",ccx_version);
 	FORTRAN(stop,());
       }
     }
@@ -150,9 +150,9 @@ int main(int argc,char *argv[])
 
   printf("\n************************************************************\n\n");
 #ifdef INTSIZE64
-  printf("CalculiX Version DEVELOPMENT i8, Copyright(C) 1998-2015 Guido Dhondt\n");
+  printf("CalculiX Version %s i8, Copyright(C) 1998-2015 Guido Dhondt\n",ccx_version);
 #else
-  printf("CalculiX Version DEVELOPMENT, Copyright(C) 1998-2015 Guido Dhondt\n");
+  printf("CalculiX Version %s, Copyright(C) 1998-2015 Guido Dhondt\n",ccx_version);
 #endif
   printf("CalculiX comes with ABSOLUTELY NO WARRANTY. This is free\n");
   printf("software, and you are welcome to redistribute it under\n");
