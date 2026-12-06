@@ -1,0 +1,103 @@
+name: macOS CMake regression
+
+on:
+  push:
+    branches:
+      - master
+      - 'release-test/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gnu-lp64:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.arch }}
+      cancel-in-progress: true
+    name: GNU LP64 (macOS ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      CCX_MACOS_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install native Homebrew dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$CCX_MACOS_ARCH"
+          brew install gcc cmake ninja arpack openblas
+          command -v pwsh
+          brew list --versions > packages-macos.txt
+          sw_vers
+          uname -m
+      - name: Build checksum-verified SPOOLES 2.2
+        shell: bash
+        run: bash cmake/build-spooles-macos.sh "$RUNNER_TEMP/spooles"
+      - name: Configure native GNU LP64
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc_bin="$(brew --prefix gcc)/bin"
+          cc=
+          fc=
+          for candidate in "$gcc_bin"/gcc-[0-9]*; do
+            suffix="${candidate##*-}"
+            if [[ -x "$candidate" && -x "$gcc_bin/gfortran-$suffix" ]]; then
+              cc="$candidate"
+              fc="$gcc_bin/gfortran-$suffix"
+              break
+            fi
+          done
+          test -n "$cc" && test -n "$fc"
+          "$cc" --version
+          "$fc" --version
+          blas="$(brew --prefix openblas)"
+          arpack="$(brew --prefix arpack)"
+          cmake --preset gnu-lp64 -G Ninja \
+            -DCMAKE_C_COMPILER="$cc" -DCMAKE_Fortran_COMPILER="$fc" \
+            -DCMAKE_C_STANDARD=17 -DCMAKE_OSX_ARCHITECTURES="$CCX_MACOS_ARCH" \
+            -DCMAKE_PREFIX_PATH="$blas;$arpack" -DBLA_VENDOR=OpenBLAS \
+            -DARPACK_LIBRARY_FILE="$arpack/lib/libarpack.dylib" \
+            -DSPOOLES_LIBRARY_FILE="$RUNNER_TEMP/spooles/spooles.a" \
+            -DSPOOLES_INCLUDE_DIR="$RUNNER_TEMP/spooles" \
+            -DSPOOLES=ON -DPASTIX=OFF -DPARDISO=OFF
+      - name: Build
+        run: cmake --build --preset gnu-lp64 --parallel 3
+      - name: Record Mach-O architecture and runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          file build/gnu-lp64/CalculiX | tee macos-binary.txt
+          test "$(lipo -archs build/gnu-lp64/CalculiX)" = "$CCX_MACOS_ARCH"
+          otool -L build/gnu-lp64/CalculiX | tee macos-runtime.txt
+      - name: Run analytical SPOOLES test
+        shell: pwsh
+        run: |
+          ./test/ci/check-static-solvers.ps1 -Executable build/gnu-lp64/CalculiX -OutputDirectory build/solver-tests -Solvers SPOOLES
+          ./test/ci/check-extended-solvers.ps1 -Executable build/gnu-lp64/CalculiX -OutputDirectory build/solver-tests/extended -Solvers SPOOLES
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: diagnostics-macos-${{ matrix.arch }}-gnu-lp64
+          path: |
+            packages-macos.txt
+            macos-binary.txt
+            macos-runtime.txt
+            build/solver-tests/**
+            build/gnu-lp64/CMakeCache.txt
+            build/gnu-lp64/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn

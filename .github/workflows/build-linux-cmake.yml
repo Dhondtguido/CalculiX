@@ -1,0 +1,69 @@
+name: Linux CMake regression
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      full:
+        description: Package the tested Linux executable for release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  gnu-lp64:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.full && github.run_id || 'regression' }}
+      cancel-in-progress: ${{ !inputs.full }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install upstream Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc gfortran libopenblas-dev libarpack2-dev libspooles-dev
+      - name: Configure existing GNU LP64 preset
+        run: cmake --preset gnu-lp64 -G Ninja
+      - name: Build
+        run: cmake --build --preset gnu-lp64 --parallel 4
+      - name: Run analytical SPOOLES test
+        shell: pwsh
+        run: |
+          ./test/ci/check-static-solvers.ps1 -Executable build/gnu-lp64/CalculiX -OutputDirectory build/solver-tests -Solvers SPOOLES
+          ./test/ci/check-extended-solvers.ps1 -Executable build/gnu-lp64/CalculiX -OutputDirectory build/solver-tests/extended -Solvers SPOOLES
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: diagnostics-linux-gnu-lp64
+          path: |
+            build/solver-tests/**
+            build/gnu-lp64/CMakeCache.txt
+            build/gnu-lp64/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+      - name: Package tested Linux executable
+        if: success() && inputs.full
+        run: |
+          set -euo pipefail
+          mkdir -p release/stage
+          cp build/gnu-lp64/CalculiX LICENSE INSTALL.md release/stage/
+          dpkg-query -W > release/stage/packages.txt
+          ldd build/gnu-lp64/CalculiX > release/stage/runtime-dependencies.txt
+          printf '%s\n' 'CalculiX Linux x86_64 (Ubuntu 24.04, I4 dynamic SPOOLES)' 'Install matching runtime packages: libopenblas0, libarpack2t64, libspooles2.2t64, libgfortran5, libgomp1. See INSTALL.md and runtime-dependencies.txt.' "Commit: $GITHUB_SHA" "Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA" > release/stage/README.txt
+          tar -czf release/CalculiX-linux-x86_64-i4-dynamic-ubuntu24.04.tar.gz -C release/stage .
+      - name: Upload release package
+        if: success() && inputs.full
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package-linux-gnu-lp64
+          path: release/*.tar.gz
+          if-no-files-found: error
+          overwrite: true

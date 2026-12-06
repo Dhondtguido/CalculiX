@@ -1,0 +1,11 @@
+# Windows x64, Python 3.12: versions from successful run 47618481375.
+# Update intentionally, then rerun the full Windows release regression.
+mkl==2026.2.2
+mkl-devel==2026.2.2
+mkl-include==2026.2.2
+intel-openmp==2026.2.1
+intel-cmplr-lib-ur==2026.2.1
+tbb==2023.2.0
+tbb-devel==2023.2.0
+tcmlib==1.6.0
+umf==1.2.0

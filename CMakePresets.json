@@ -2,55 +2,120 @@
     "version": 3,
     "configurePresets": [
         {
-            "name": "intel-llvm-ilp64",
-            "displayName": "Intel LLVM (integer size: 64-bit)",
-            "binaryDir": "${sourceDir}/build/intel-llvm-ilp64",
+            "name": "gnu-base",
+            "hidden": true,
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_Fortran_COMPILER": "gfortran",
+                "MKL": "OFF"
+            }
+        },
+        {
+            "name": "intel-llvm-base",
+            "hidden": true,
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_C_COMPILER": "icx",
                 "CMAKE_Fortran_COMPILER": "ifx",
-                "CALCULIX_INT64": "ON",
-                "BLA_SIZEOF_INTEGER": "8",
                 "MKL": "ON"
             }
+        },
+        {
+            "name": "intel-llvm-ilp64",
+            "displayName": "Intel LLVM (integer size: 64-bit)",
+            "binaryDir": "${sourceDir}/build/intel-llvm-ilp64",
+            "cacheVariables": {
+                "CALCULIX_INT64": "ON",
+                "BLA_SIZEOF_INTEGER": "8"
+            },
+            "inherits": "intel-llvm-base"
         },
         {
             "name": "intel-llvm-lp64",
             "displayName": "Intel LLVM (integer size: 32-bit)",
             "binaryDir": "${sourceDir}/build/intel-llvm-lp64",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_C_COMPILER": "icx",
-                "CMAKE_Fortran_COMPILER": "ifx",
                 "CALCULIX_INT64": "OFF",
-                "BLA_SIZEOF_INTEGER": "4",
-                "MKL": "ON"
-            }
+                "BLA_SIZEOF_INTEGER": "4"
+            },
+            "inherits": "intel-llvm-base"
         },
         {
             "name": "gnu-ilp64",
             "displayName": "GCC (integer size: 64-bit)",
             "binaryDir": "${sourceDir}/build/gnu-ilp64",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_C_COMPILER": "gcc",
-                "CMAKE_Fortran_COMPILER": "gfortran",
                 "CALCULIX_INT64": "ON",
-                "BLA_SIZEOF_INTEGER": "8",
-                "MKL": "OFF"
-            }
+                "BLA_SIZEOF_INTEGER": "8"
+            },
+            "inherits": "gnu-base"
         },
         {
             "name": "gnu-lp64",
             "displayName": "GCC (integer size: 32-bit)",
             "binaryDir": "${sourceDir}/build/gnu-lp64",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_C_COMPILER": "gcc",
-                "CMAKE_Fortran_COMPILER": "gfortran",
                 "CALCULIX_INT64": "OFF",
-                "BLA_SIZEOF_INTEGER": "4",
-                "MKL": "OFF"
+                "BLA_SIZEOF_INTEGER": "4"
+            },
+            "inherits": "gnu-base"
+        },
+        {
+            "name": "ucrt64-lp64",
+            "displayName": "MSYS2 UCRT64 (GCC, LP64)",
+            "inherits": "gnu-lp64",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/ucrt64-lp64",
+            "cacheVariables": {
+                "BLA_VENDOR": "OpenBLAS",
+                "SPOOLES": "ON",
+                "PASTIX": "OFF",
+                "PARDISO": "OFF"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
+        },
+        {
+            "name": "ucrt64-static-lp64",
+            "displayName": "MSYS2 UCRT64 (static SPOOLES and PaStiX, LP64)",
+            "inherits": "ucrt64-lp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-static-lp64",
+            "cacheVariables": {
+                "CCX_FULL_STATIC": "ON",
+                "PASTIX": "ON"
+            }
+        },
+        {
+            "name": "ucrt64-pardiso-lp64",
+            "displayName": "MSYS2 UCRT64 (static dependencies, dynamic PARDISO, LP64)",
+            "inherits": "ucrt64-static-lp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-pardiso-lp64",
+            "cacheVariables": {
+                "PARDISO": "ON"
+            }
+        },
+        {
+            "name": "ucrt64-static-ilp64",
+            "displayName": "MSYS2 UCRT64 (static PaStiX, ILP64)",
+            "inherits": "ucrt64-static-lp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-static-ilp64",
+            "cacheVariables": {
+                "CALCULIX_INT64": "ON",
+                "BLA_SIZEOF_INTEGER": "8",
+                "SPOOLES": "OFF"
+            }
+        },
+        {
+            "name": "ucrt64-pardiso-ilp64",
+            "displayName": "MSYS2 UCRT64 (static dependencies, dynamic PARDISO, ILP64)",
+            "inherits": "ucrt64-static-ilp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-pardiso-ilp64",
+            "cacheVariables": {
+                "PARDISO": "ON"
             }
         }
     ],
@@ -70,6 +135,26 @@
         {
             "name": "gnu-lp64",
             "configurePreset": "gnu-lp64"
+        },
+        {
+            "name": "ucrt64-lp64",
+            "configurePreset": "ucrt64-lp64"
+        },
+        {
+            "name": "ucrt64-static-lp64",
+            "configurePreset": "ucrt64-static-lp64"
+        },
+        {
+            "name": "ucrt64-pardiso-lp64",
+            "configurePreset": "ucrt64-pardiso-lp64"
+        },
+        {
+            "name": "ucrt64-static-ilp64",
+            "configurePreset": "ucrt64-static-ilp64"
+        },
+        {
+            "name": "ucrt64-pardiso-ilp64",
+            "configurePreset": "ucrt64-pardiso-ilp64"
         }
     ]
 }

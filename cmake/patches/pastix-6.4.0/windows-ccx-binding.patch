@@ -1,0 +1,56 @@
+--- a/pastix.c
++++ b/pastix.c
+@@ -109,11 +109,17 @@ char firstIter = 1;
+ char forceRedo = 0;
+ 
+ // Use double or mixed precision
++#ifdef CCX_PASTIX_FORCE_DOUBLE
++char mixed = 0;
++char globDoublePrecision = 1;
++char stickToDouble = 1;
++#else
+ char mixed = 1;
+ char globDoublePrecision = 0;
+ 
+ // This is set to one, when to many iterations with mixed precision did not converge
+ char stickToDouble = 0;
++#endif
+ 
+ 
+ // Pointers for faster matrix transpose
+@@ -222,6 +228,14 @@ void pastix_init(double *ad, double *au, double *adb, double *aub,
+ 	
+     // Init integer and double parameters with default values
+     pastixInitParam( piparm, pdparm );
++
++#ifdef CCX_PASTIX_FORCE_DOUBLE
++    // Keep every factorization in double precision, including after a
++    // switch between the BASIC, AS and CP solver state objects.
++    mixed = 0;
++    globDoublePrecision = 1;
++    stickToDouble = 1;
++#endif
+ 	
+     // Set best PaStiX parameters for CalculiX usage	
+     const char* pastix_ordering = getenv("PASTIX_ORDERING");
+@@ -269,7 +283,7 @@ void pastix_init(double *ad, double *au, double *adb, double *aub,
+     piparm[IPARM_REFINEMENT]             	= PastixRefineGMRES;
+     piparm[IPARM_MIXED]             	        = globDoublePrecision ? 0 : 1;
+     //piparm[IPARM_GLOBAL_ALLOCATION]             = 1;
+-    printf("IPARM_MIXED=%d\n",piparm[IPARM_MIXED]);
++    printf("IPARM_MIXED=%d\n",(int)piparm[IPARM_MIXED]);
+     printf("globDouble=%d\n",globDoublePrecision);
+     //pdparm[IPARM_COMPRESS_WHEN]                     = PastixCompressWhenBegin;
+ 
+@@ -1470,6 +1484,11 @@ void pastix_set_globals(char mode){
+         
+         // This is set to one, when to many iterations with mixed precision did not converge
+         stickToDouble = temp->stickToDouble;
++#ifdef CCX_PASTIX_FORCE_DOUBLE
++        mixed = 0;
++        globDoublePrecision = 1;
++        stickToDouble = 1;
++#endif
+         
+         // Pointers for faster matrix transpose
+         irowacc = temp->irowacc;
