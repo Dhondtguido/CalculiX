@@ -60,6 +60,63 @@
                 "BLA_SIZEOF_INTEGER": "4"
             },
             "inherits": "gnu-base"
+        },
+        {
+            "name": "ucrt64-lp64",
+            "displayName": "MSYS2 UCRT64 (GCC, LP64)",
+            "inherits": "gnu-lp64",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/ucrt64-lp64",
+            "cacheVariables": {
+                "BLA_VENDOR": "OpenBLAS",
+                "SPOOLES": "ON",
+                "PASTIX": "OFF",
+                "PARDISO": "OFF"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
+        },
+        {
+            "name": "ucrt64-static-lp64",
+            "displayName": "MSYS2 UCRT64 (static SPOOLES and PaStiX, LP64)",
+            "inherits": "ucrt64-lp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-static-lp64",
+            "cacheVariables": {
+                "CCX_FULL_STATIC": "ON",
+                "PASTIX": "ON"
+            }
+        },
+        {
+            "name": "ucrt64-pardiso-lp64",
+            "displayName": "MSYS2 UCRT64 (static dependencies, dynamic PARDISO, LP64)",
+            "inherits": "ucrt64-static-lp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-pardiso-lp64",
+            "cacheVariables": {
+                "PARDISO": "ON"
+            }
+        },
+        {
+            "name": "ucrt64-static-ilp64",
+            "displayName": "MSYS2 UCRT64 (static PaStiX, ILP64)",
+            "inherits": "ucrt64-static-lp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-static-ilp64",
+            "cacheVariables": {
+                "CALCULIX_INT64": "ON",
+                "BLA_SIZEOF_INTEGER": "8",
+                "SPOOLES": "OFF"
+            }
+        },
+        {
+            "name": "ucrt64-pardiso-ilp64",
+            "displayName": "MSYS2 UCRT64 (static dependencies, dynamic PARDISO, ILP64)",
+            "inherits": "ucrt64-static-ilp64",
+            "binaryDir": "${sourceDir}/build/ucrt64-pardiso-ilp64",
+            "cacheVariables": {
+                "PARDISO": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -78,6 +135,26 @@
         {
             "name": "gnu-lp64",
             "configurePreset": "gnu-lp64"
+        },
+        {
+            "name": "ucrt64-lp64",
+            "configurePreset": "ucrt64-lp64"
+        },
+        {
+            "name": "ucrt64-static-lp64",
+            "configurePreset": "ucrt64-static-lp64"
+        },
+        {
+            "name": "ucrt64-pardiso-lp64",
+            "configurePreset": "ucrt64-pardiso-lp64"
+        },
+        {
+            "name": "ucrt64-static-ilp64",
+            "configurePreset": "ucrt64-static-ilp64"
+        },
+        {
+            "name": "ucrt64-pardiso-ilp64",
+            "configurePreset": "ucrt64-pardiso-ilp64"
         }
     ]
 }

@@ -21,10 +21,32 @@ project(CalculiX LANGUAGES C Fortran)
 # options
 option(CALCULIX_INT64 "build CalculiX with 64-bit integers (ILP64)" OFF)
 option(SPOOLES "enable SPOOLES solver" ON)
+option(CCX_SPOOLES_MT "enable multithreaded SPOOLES (MinGW LP64)" OFF)
+if(CCX_SPOOLES_MT AND (NOT MINGW OR NOT SPOOLES OR CALCULIX_INT64))
+  message(FATAL_ERROR "CCX_SPOOLES_MT requires MinGW, SPOOLES=ON and LP64 indices")
+endif()
 option(PARDISO "enable Pardiso solver" OFF)
 option(PASTIX "enable PaStiX solver" OFF)
 option(PASTIX4CALCULIX "enable forked PaStiX4CalculiX solver" OFF)
 option(MKL "use Intel OneAPI MKL (BLAS/LAPACK)" OFF)
+option(CCX_FULL_STATIC "link MinGW dependencies statically (except optional PARDISO)" OFF)
+
+if(CCX_FULL_STATIC)
+  if(NOT MINGW OR NOT CMAKE_C_COMPILER_ID STREQUAL "GNU" OR
+     NOT CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+    message(FATAL_ERROR "CCX_FULL_STATIC requires MinGW GCC and gfortran (MSYS2 UCRT64)")
+  endif()
+  if(MKL OR PASTIX4CALCULIX OR NOT PASTIX)
+    message(FATAL_ERROR
+      "CCX_FULL_STATIC requires PASTIX=ON, MKL=OFF and PASTIX4CALCULIX=OFF. "
+      "PARDISO may be enabled separately.")
+  endif()
+  if(CALCULIX_INT64 AND SPOOLES)
+    message(FATAL_ERROR "SPOOLES does not support 64-bit integer indices; disable SPOOLES for ILP64.")
+  elseif(NOT CALCULIX_INT64 AND NOT SPOOLES)
+    message(FATAL_ERROR "The LP64 static profile currently requires SPOOLES=ON.")
+  endif()
+endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -45,7 +67,12 @@ list(REMOVE_ITEM SOURCES
 # PaStiX v6.4.0 compatibility: substitute src/pastix.c
 if(PASTIX)
   list(APPEND CCX_SOURCE_EXCLUDES "pastix.c")
-  list(APPEND CCX_SOURCE_ADDITIONS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/compat/pastix/v6.4.0/pastix.c")
+  set(_ccx_pastix_binding "${CMAKE_CURRENT_SOURCE_DIR}/cmake/compat/pastix/v6.4.0/pastix.c")
+  if(CCX_FULL_STATIC)
+    include(PrepareWindowsPastix)
+    ccx_prepare_windows_pastix("${_ccx_pastix_binding}" _ccx_pastix_binding)
+  endif()
+  list(APPEND CCX_SOURCE_ADDITIONS "${_ccx_pastix_binding}")
 endif()
 
 # process source patching hooks
@@ -69,15 +96,28 @@ set_source_files_properties(
   PROPERTIES OBJECT_DEPENDS "${CCX_BUILD_TIMESTAMP}"
 )
 
-add_library(ccx ${SOURCES})
+if(CCX_FULL_STATIC)
+  add_library(ccx STATIC ${SOURCES})
+else()
+  add_library(ccx ${SOURCES})
+endif()
+
+# MinGW and macOS gfortran use the existing Linux Fortran name-mangling convention.
+if((MINGW OR APPLE) AND CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+  set(CCX_ARCH Linux)
+else()
+  set(CCX_ARCH ${CMAKE_SYSTEM_NAME})
+endif()
 target_compile_definitions(ccx PUBLIC
-  ARCH=${CMAKE_SYSTEM_NAME}
+  ARCH=${CCX_ARCH}
   MATRIXSTORAGE
 )
 target_link_libraries(ccx PUBLIC flags)
 
 add_executable(CalculiX src/CalculiX.c)
-target_link_libraries(CalculiX PRIVATE ccx ${CCX_EXTRA_LIBS} ccx)  # ccx twice on link line so CCX_EXTRA_LIB can use any symbol from ccx
+if(NOT CCX_FULL_STATIC)
+  target_link_libraries(CalculiX PRIVATE ccx ${CCX_EXTRA_LIBS} ccx)  # ccx twice on link line so CCX_EXTRA_LIB can use any symbol from ccx
+endif()
 
 # process compilation and linking patching hooks
 if(CCX_EXTRA_COMPILE_DEFS)
@@ -99,8 +139,14 @@ else()
 endif()
 
 # OpenMP
-find_package(OpenMP REQUIRED)
-target_link_libraries(ccx PUBLIC OpenMP::OpenMP_C OpenMP::OpenMP_Fortran)
+find_package(OpenMP REQUIRED COMPONENTS C Fortran)
+if(NOT CCX_FULL_STATIC)
+  target_link_libraries(ccx PUBLIC OpenMP::OpenMP_C OpenMP::OpenMP_Fortran)
+  if(MINGW)
+    find_package(Threads REQUIRED)
+    target_link_libraries(ccx PUBLIC Threads::Threads)
+  endif()
+endif()
 
 # BLAS/LAPACK
 if(MKL)
@@ -116,7 +162,10 @@ if(MKL)
   find_package(MKL CONFIG REQUIRED)
   message(STATUS "Found Intel MKL: ${MKL_ROOT}")
   target_link_libraries(ccx PUBLIC MKL::MKL)
-else()
+elseif(NOT CCX_FULL_STATIC)
+  if(MINGW AND NOT CALCULIX_INT64 AND NOT DEFINED BLA_SIZEOF_INTEGER)
+    set(BLA_SIZEOF_INTEGER 4)
+  endif()
   if(CALCULIX_INT64)
     message(WARNING "building with CALCULIX_INT64=ON but MKL not found\n assert BLAS/LAPACK is ILP64 to avoid ABI mismatch")
   endif()
@@ -129,29 +178,52 @@ else()
 endif()
 
 # ARPACK
-find_package(arpackng CONFIG)
-if(NOT arpackng_FOUND)
-  find_package(ARPACK CONFIG)
-  if(NOT ARPACK_FOUND)
+if(NOT CCX_FULL_STATIC)
+  if((MINGW AND NOT CALCULIX_INT64) OR (APPLE AND (ARPACK_LIBRARY_FILE OR ARPACK_LIBRARY_DIR)))
+    # MSYS2 also ships ARPACK with 64-bit integers. Select the LP64
+    # library via the existing FindARPACK module instead of its config package.
+    # On macOS, honor an explicitly selected Homebrew ARPACK library.
     find_package(ARPACK MODULE REQUIRED)
+  else()
+    find_package(arpackng CONFIG)
+    if(NOT arpackng_FOUND)
+      find_package(ARPACK CONFIG)
+      if(NOT ARPACK_FOUND)
+        find_package(ARPACK MODULE REQUIRED)
+      endif()
+    endif()
   endif()
+  target_link_libraries(ccx PUBLIC ARPACK::ARPACK)
 endif()
-target_link_libraries(ccx PUBLIC ARPACK::ARPACK)
 target_compile_definitions(ccx PUBLIC ARPACK)
 
 # SPOOLES
 if(SPOOLES)
-  find_package(SPOOLES CONFIG QUIET)
-  if(NOT SPOOLES_FOUND)
-    find_package(SPOOLES MODULE REQUIRED)
+  if(NOT CCX_FULL_STATIC)
+    if(CCX_SPOOLES_MT)
+      # Use the same installation for both SPOOLES archives and headers.
+      find_package(SPOOLES MODULE REQUIRED)
+      target_link_libraries(ccx PUBLIC SPOOLES::MT)
+    else()
+      find_package(SPOOLES CONFIG QUIET)
+      if(NOT SPOOLES_FOUND)
+        find_package(SPOOLES MODULE REQUIRED)
+      endif()
+      target_link_libraries(ccx PUBLIC SPOOLES::SPOOLES)
+    endif()
   endif()
-  target_link_libraries(ccx PUBLIC SPOOLES::SPOOLES)
   target_compile_definitions(ccx PUBLIC SPOOLES)
+  if(CCX_SPOOLES_MT)
+    target_compile_definitions(ccx PRIVATE "$<$<COMPILE_LANGUAGE:C>:USE_MT=1>")
+    message(STATUS "SPOOLES: multithreaded LP64 backend enabled")
+  endif()
 endif()
 
 # PARDISO
 if(PARDISO)
-  if(NOT MKL_FOUND)
+  if(CCX_FULL_STATIC)
+    target_compile_definitions(ccx PUBLIC PARDISO)
+  elseif(NOT MKL_FOUND)
     message(FATAL_ERROR "MKL is required for builds with PARDISO")
   else()
     target_compile_definitions(ccx PRIVATE PARDISO)
@@ -166,14 +238,33 @@ if(PASTIX OR PASTIX4CALCULIX)
     )
   endif()
   if(NOT CALCULIX_INT64)
-    message(WARNING
-      "PaStiX with CALCULIX_INT64=OFF is an untested combination.")
+    if(CCX_FULL_STATIC)
+      message(STATUS "PaStiX LP64: Windows static CPU-only profile; limited numerical test coverage")
+    else()
+      message(WARNING
+        "PaStiX with CALCULIX_INT64=OFF is an untested combination outside the Windows static CPU-only profile.")
+    endif()
   endif()
-  if(PASTIX)
-    find_package(PASTIX CONFIG REQUIRED)
-  elseif(PASTIX4CALCULIX)
-    find_package(PASTIX4CALCULIX MODULE REQUIRED)
+  if(NOT CCX_FULL_STATIC)
+    if(PASTIX)
+      find_package(PASTIX CONFIG REQUIRED)
+    elseif(PASTIX4CALCULIX)
+      find_package(PASTIX4CALCULIX MODULE REQUIRED)
+    endif()
+    target_link_libraries(ccx PUBLIC PASTIX::pastix)
   endif()
-  target_link_libraries(ccx PUBLIC PASTIX::pastix)
   target_compile_definitions(ccx PUBLIC PASTIX)
+endif()
+
+# Use explicit archives rather than imported targets that may refer to DLLs.
+if(CCX_FULL_STATIC)
+  if(CALCULIX_INT64)
+    # Avoid the mixed-precision STRSM crash observed with PaStiX 6.4.0
+    # and OpenBLAS64 on Windows. Do not change the existing Linux builds.
+    target_compile_definitions(ccx PRIVATE CCX_PASTIX_FORCE_DOUBLE)
+  endif()
+  include(StaticWindows)
+  if(PARDISO)
+    include(DynamicPardiso)
+  endif()
 endif()

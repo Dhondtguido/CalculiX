@@ -1,0 +1,15 @@
+--- a/kernels/core_zrqrcp.c
++++ b/kernels/core_zrqrcp.c
+@@ -128,1 +128,1 @@
+-    int                 SEED[4] = {26, 67, 52, 197};
++    lapack_int                 SEED[4] = {26, 67, 52, 197};
+--- a/kernels/core_zrqrrt.c
++++ b/kernels/core_zrqrrt.c
+@@ -141,1 +141,1 @@
+-    int                 SEED[4] = {26, 67, 52, 197};
++    lapack_int                 SEED[4] = {26, 67, 52, 197};
+--- a/kernels/core_ztqrcp.c
++++ b/kernels/core_ztqrcp.c
+@@ -113,1 +113,1 @@
+-    int                 SEED[4] = {26, 67, 52, 197};
++    lapack_int                 SEED[4] = {26, 67, 52, 197};

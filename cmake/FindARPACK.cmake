@@ -2,16 +2,23 @@ include_guard(GLOBAL)
 
 # user overrides
 set(ARPACK_ROOT "" CACHE PATH "Prefix where ARPACK is installed")
-set(ARPACK_LIBRARY_DIR "" CACHE FILEPATH "Full path to libarpack")
+set(ARPACK_LIBRARY_FILE "" CACHE FILEPATH "Full path to libarpack")
+set(ARPACK_LIBRARY_DIR "" CACHE FILEPATH "Deprecated alias: full path to libarpack")
+if(ARPACK_LIBRARY_DIR AND ARPACK_LIBRARY_FILE AND NOT ARPACK_LIBRARY_DIR STREQUAL ARPACK_LIBRARY_FILE)
+  message(FATAL_ERROR "Conflicting ARPACK_LIBRARY_DIR and ARPACK_LIBRARY_FILE paths")
+endif()
+if(NOT ARPACK_LIBRARY_FILE AND ARPACK_LIBRARY_DIR)
+  set(ARPACK_LIBRARY_FILE "${ARPACK_LIBRARY_DIR}")
+endif()
 
 # resolve library
-if(ARPACK_LIBRARY_DIR)
+if(ARPACK_LIBRARY_FILE)
 
-  if(NOT EXISTS "${ARPACK_LIBRARY_DIR}")
-    message(FATAL_ERROR "ARPACK_LIBRARY_DIR does not exist: ${ARPACK_LIBRARY_DIR}")
+  if(NOT EXISTS "${ARPACK_LIBRARY_FILE}")
+    message(FATAL_ERROR "ARPACK_LIBRARY_FILE does not exist: ${ARPACK_LIBRARY_FILE}")
   endif()
 
-  set(_arpack_lib "${ARPACK_LIBRARY_DIR}")
+  set(_arpack_lib "${ARPACK_LIBRARY_FILE}")
 
 else()
 
@@ -35,7 +42,7 @@ if(NOT ARPACK_FOUND)
   message(FATAL_ERROR
     "ARPACK not found.\n"
     "Please provide either:\n"
-    "  -DARPACK_LIBRARY_DIR=/path/to/libarpack\n"
+    "  -DARPACK_LIBRARY_FILE=/path/to/libarpack\n"
     "or\n"
     "  -DARPACK_ROOT=/path/to/arpack/root\n"
   )
