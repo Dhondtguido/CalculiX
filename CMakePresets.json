@@ -2,56 +2,64 @@
     "version": 3,
     "configurePresets": [
         {
-            "name": "intel-llvm-ilp64",
-            "displayName": "Intel LLVM (integer size: 64-bit)",
-            "binaryDir": "${sourceDir}/build/intel-llvm-ilp64",
+            "name": "gnu-base",
+            "hidden": true,
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_Fortran_COMPILER": "gfortran",
+                "MKL": "OFF"
+            }
+        },
+        {
+            "name": "intel-llvm-base",
+            "hidden": true,
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_C_COMPILER": "icx",
                 "CMAKE_Fortran_COMPILER": "ifx",
-                "CALCULIX_INT64": "ON",
-                "BLA_SIZEOF_INTEGER": "8",
                 "MKL": "ON"
             }
+        },
+        {
+            "name": "intel-llvm-ilp64",
+            "displayName": "Intel LLVM (integer size: 64-bit)",
+            "binaryDir": "${sourceDir}/build/intel-llvm-ilp64",
+            "cacheVariables": {
+                "CALCULIX_INT64": "ON",
+                "BLA_SIZEOF_INTEGER": "8"
+            },
+            "inherits": "intel-llvm-base"
         },
         {
             "name": "intel-llvm-lp64",
             "displayName": "Intel LLVM (integer size: 32-bit)",
             "binaryDir": "${sourceDir}/build/intel-llvm-lp64",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_C_COMPILER": "icx",
-                "CMAKE_Fortran_COMPILER": "ifx",
                 "CALCULIX_INT64": "OFF",
-                "BLA_SIZEOF_INTEGER": "4",
-                "MKL": "ON"
-            }
+                "BLA_SIZEOF_INTEGER": "4"
+            },
+            "inherits": "intel-llvm-base"
         },
         {
             "name": "gnu-ilp64",
             "displayName": "GCC (integer size: 64-bit)",
             "binaryDir": "${sourceDir}/build/gnu-ilp64",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_C_COMPILER": "gcc",
-                "CMAKE_Fortran_COMPILER": "gfortran",
                 "CALCULIX_INT64": "ON",
-                "BLA_SIZEOF_INTEGER": "8",
-                "MKL": "OFF"
-            }
+                "BLA_SIZEOF_INTEGER": "8"
+            },
+            "inherits": "gnu-base"
         },
         {
             "name": "gnu-lp64",
             "displayName": "GCC (integer size: 32-bit)",
             "binaryDir": "${sourceDir}/build/gnu-lp64",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_C_COMPILER": "gcc",
-                "CMAKE_Fortran_COMPILER": "gfortran",
                 "CALCULIX_INT64": "OFF",
-                "BLA_SIZEOF_INTEGER": "4",
-                "MKL": "OFF"
-            }
+                "BLA_SIZEOF_INTEGER": "4"
+            },
+            "inherits": "gnu-base"
         }
     ],
     "buildPresets": [
