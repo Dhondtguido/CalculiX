@@ -1,0 +1,254 @@
+name: Windows UCRT64 CMake
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tbb_smoke:
+        description: Test experimental TBB on staged PARDISO binaries (snapshots only)
+        type: boolean
+        default: false
+      full:
+        description: Build and package all five Windows profiles
+        type: boolean
+        default: false
+      mkl_version:
+        description: Resolved stable oneMKL version for both PARDISO builds
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    concurrency:
+      group: windows-${{ github.ref }}-${{ matrix.preset }}-${{ inputs.full && github.run_id || 'regression' }}
+      cancel-in-progress: ${{ !inputs.full }}
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: ${{ fromJSON(inputs.full && '["ucrt64-lp64","ucrt64-static-lp64","ucrt64-pardiso-lp64","ucrt64-static-ilp64","ucrt64-pardiso-ilp64"]' || '["ucrt64-lp64"]') }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            curl tar diffutils patch
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-hwloc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-libtool
+            mingw-w64-ucrt-x86_64-zlib
+      - name: Install matching numerical dependencies
+        run: |
+          set -euo pipefail
+          if [[ '${{ matrix.preset }}' == *-ilp64 ]]; then
+            pacman --noconfirm --needed -S mingw-w64-ucrt-x86_64-openblas64 mingw-w64-ucrt-x86_64-arpack64 mingw-w64-ucrt-x86_64-scotch64 mingw-w64-ucrt-x86_64-bzip2 mingw-w64-ucrt-x86_64-xz mingw-w64-ucrt-x86_64-gdb
+          else
+            pacman --noconfirm --needed -S mingw-w64-ucrt-x86_64-openblas mingw-w64-ucrt-x86_64-arpack mingw-w64-ucrt-x86_64-spooles mingw-w64-ucrt-x86_64-pastix
+          fi
+      - name: Record toolchain and package versions
+        run: |
+          set -euo pipefail
+          test "$MSYSTEM" = UCRT64
+          gcc --version
+          gfortran --version
+          cmake --version
+          pacman -Q > packages.txt
+          echo "CCX_UCRT_BIN=$(cygpath -aw "$MINGW_PREFIX/bin")" >> "$GITHUB_ENV"
+      - name: Set up Python for oneMKL
+        if: startsWith(matrix.preset, 'ucrt64-pardiso-')
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Download resolved oneMKL wheel lock
+        if: startsWith(matrix.preset, 'ucrt64-pardiso-')
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mkl-resolution
+          path: .
+      - name: Install Intel oneMKL for mixed build
+        if: startsWith(matrix.preset, 'ucrt64-pardiso-')
+        shell: pwsh
+        env:
+          CCX_MKL_VERSION: ${{ inputs.mkl_version }}
+        run: ./cmake/install-mkl.ps1
+      - name: Build static CPU-only PaStiX
+        if: matrix.preset != 'ucrt64-lp64'
+        run: |
+          index_bytes=4
+          if [[ '${{ matrix.preset }}' == *-ilp64 ]]; then
+            index_bytes=8
+            export CCX_PASTIX_BUILD_TYPE=RelWithDebInfo
+          fi
+          bash cmake/build-pastix-ucrt64.sh "$PWD/deps/pastix-static" "$index_bytes"
+      - name: Configure
+        run: |
+          set -euo pipefail
+          preset='${{ matrix.preset }}'
+          args=()
+          if [[ "$preset" != ucrt64-lp64 ]]; then
+            args+=("-DCCX_STATIC_PASTIX_PREFIX=$(cygpath -am "$PWD/deps/pastix-static")")
+            args+=("-DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map,CalculiX.map")
+          fi
+          if [[ "$preset" == *-ilp64 ]]; then
+            args+=("-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -g")
+            args+=("-DCMAKE_Fortran_FLAGS_RELEASE=-O3 -DNDEBUG -g")
+          fi
+          if [[ "$preset" == ucrt64-pardiso-* ]]; then
+            args+=("-DCCX_PARDISO_INCLUDE_DIR=$CCX_MKL_INCLUDE")
+            args+=("-DCCX_PARDISO_LINK_LIBRARY=$CCX_MKL_IMPORT")
+          fi
+          cmake --preset "$preset" "${args[@]}"
+      - name: Record final link command
+        run: |
+          set -euo pipefail
+          ninja -C 'build/${{ matrix.preset }}' -t commands CalculiX | tail -n 1 | tee link-command.txt
+      - name: Build
+        id: build
+        run: |
+          set -euo pipefail
+          cmake --build --preset '${{ matrix.preset }}' --parallel 4
+      - name: Verify build did not edit tracked CalculiX sources
+        run: git diff --exit-code HEAD -- src cmake/compat
+      - name: Record direct DLL imports
+        run: |
+          set -euo pipefail
+          objdump -p 'build/${{ matrix.preset }}/CalculiX.exe' | tee pe-imports.txt
+          grep 'DLL Name:' pe-imports.txt | tee dll-imports.txt
+      - name: Check executable imports and launch without MSYS2
+        id: import_check
+        if: matrix.preset != 'ucrt64-lp64'
+        shell: pwsh
+        run: ./test/ci/check-windows-imports.ps1 -Preset '${{ matrix.preset }}'
+      - name: Verify dynamic I4 SPOOLES numerical result
+        if: matrix.preset == 'ucrt64-lp64'
+        shell: pwsh
+        run: ./test/ci/check-windows.ps1 -Preset '${{ matrix.preset }}'
+      - name: Verify ILP64 library ABI at runtime
+        if: endsWith(matrix.preset, '-ilp64')
+        run: |
+          set -euo pipefail
+          mkdir -p build/abi-check
+          gcc -std=c11 -O0 -g -DLAPACK_ILP64 -static -static-libgcc \
+            -I"$PWD/deps/pastix-static/include" \
+            test/ci/check-ilp64-abi.c -o build/abi-check/check-ilp64.exe \
+            -Wl,--start-group \
+            "$MINGW_PREFIX/lib/libarpack_64.a" "$MINGW_PREFIX/lib/libopenblas_64.a" \
+            "$MINGW_PREFIX/lib/libscotch.a" "$MINGW_PREFIX/lib/libscotcherr.a" \
+            "$MINGW_PREFIX/lib/libbz2.a" "$MINGW_PREFIX/lib/liblzma.a" "$MINGW_PREFIX/lib/libz.a" \
+            "$MINGW_PREFIX/lib/libgomp.a" "$MINGW_PREFIX/lib/libgfortran.a" "$MINGW_PREFIX/lib/libquadmath.a" \
+            -Wl,--end-group -lpthread -lm
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/abi-check/check-ilp64.exe 2>&1 | tee build/abi-check/abi-results.txt
+      - name: Verify numerical results of linked solvers
+        id: solver_tests
+        if: "!cancelled() && matrix.preset != 'ucrt64-lp64' && steps.build.outcome == 'success' && steps.import_check.outcome == 'success'"
+        shell: pwsh
+        run: ./test/ci/check-windows.ps1 -Preset '${{ matrix.preset }}'
+      - name: Backtrace failed I8 PaStiX analysis
+        if: failure() && endsWith(matrix.preset, '-ilp64') && steps.solver_tests.outcome == 'failure'
+        run: |
+          set -uo pipefail
+          exe="$(cygpath -am "$PWD/build/${{ matrix.preset }}/CalculiX.exe")"
+          if [[ '${{ matrix.preset }}' == ucrt64-pardiso-* ]]; then
+            export PATH="$(cygpath -u "$CCX_MKL_DLL_DIRS"):$PATH"
+            export MKL_INTERFACE_LAYER=ILP64 MKL_THREADING_LAYER=SEQUENTIAL
+          fi
+          export OMP_NUM_THREADS=2 CCX_NPROC_EQUATION_SOLVER=2 OPENBLAS_NUM_THREADS=1
+          export MKL_NUM_THREADS=2 PASTIX_SCHEDULER=0 PASTIX_ORDERING=0
+          cd build/solver-tests/pastix || exit 0
+          timeout 90s gdb --batch -ex 'set pagination off' -ex run \
+            -ex 'thread apply all bt' --args "$exe" -i pastix > gdb-pastix.txt 2>&1 || true
+          cat gdb-pastix.txt
+      - name: Separate Windows release debug information
+        if: success() && inputs.full
+        run: bash cmake/prepare-release.sh '${{ matrix.preset }}'
+      - name: Verify stripped Windows release executable
+        if: success() && inputs.full
+        shell: pwsh
+        run: ./test/ci/check-windows.ps1 -Preset '${{ matrix.preset }}' -Release
+      - name: Experimental PARDISO TBB smoke test
+        if: success() && inputs.full && inputs.tbb_smoke && startsWith(matrix.preset, 'ucrt64-pardiso-')
+        shell: pwsh
+        run: ./test/ci/check-windows.ps1 -Preset '${{ matrix.preset }}' -Release -ExperimentalTbb
+      - name: Upload separate I8 debug symbols
+        if: "!cancelled() && inputs.full && endsWith(matrix.preset, '-ilp64') && steps.build.outcome == 'success'"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: debug-symbols-${{ matrix.preset }}
+          path: release/debug/*
+          if-no-files-found: warn
+          retention-days: 90
+          overwrite: true
+      # Extra opt-in coverage only for full snapshot builds, not ordinary
+      # pull requests or production tags. The default packaged binary is unchanged.
+      - name: Build optional SPOOLES MT profile
+        if: success() && inputs.full && inputs.tbb_smoke && matrix.preset == 'ucrt64-lp64'
+        run: |
+          set -euo pipefail
+          cmake --preset ucrt64-lp64 -B build/spooles-mt-check -DCCX_SPOOLES_MT=ON
+          cmake --build build/spooles-mt-check --parallel 4
+          git diff --exit-code HEAD -- src cmake/compat
+      - name: Verify optional SPOOLES MT profile
+        if: success() && inputs.full && inputs.tbb_smoke && matrix.preset == 'ucrt64-lp64'
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:CCX_UCRT_BIN;$env:PATH"
+          ./test/ci/check-extended-solvers.ps1 -Executable build/spooles-mt-check/CalculiX.exe -OutputDirectory build/spooles-mt-results -Solvers SPOOLES -RequireSpoolesMT
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: diagnostics-${{ matrix.preset }}
+          path: |
+            packages.txt
+            mkl-packages.txt
+            mkl-runtime.txt
+            mkl-install-report.json
+            mkl-requirements.lock
+            mkl-resolution.json
+            pe-imports.txt
+            dll-imports.txt
+            link-command.txt
+            build/solver-tests/**
+            build/release-solver-tests/**
+            build/tbb-solver-tests/**
+            build/spooles-mt-results/**
+            build/spooles-mt-check/CMakeCache.txt
+            release-sizes.txt
+            release-sections.txt
+            release-dll-imports.txt
+            release-debuglink.txt
+            build/abi-check/abi-results.txt
+            build/${{ matrix.preset }}/CalculiX.map
+            build/${{ matrix.preset }}/CMakeCache.txt
+            build/${{ matrix.preset }}/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+      - name: Package tested Windows executable
+        if: success() && inputs.full
+        run: bash cmake/package-windows.sh '${{ matrix.preset }}'
+      - name: Upload release package
+        if: success() && inputs.full
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package-windows-${{ matrix.preset }}
+          path: release/*.zip
+          if-no-files-found: error
+          overwrite: true
