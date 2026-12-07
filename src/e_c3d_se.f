@@ -754,24 +754,6 @@ c         if(intscheme.eq.0) then
                ze=gauss3d7(3,kk)
                weight=weight3d7(kk)
             endif
-c         else
-c            if((lakonl(4:4).eq.'8').or.(lakonl(4:4).eq.'2')) then
-c               xi=gauss3d3(1,kk)
-c               et=gauss3d3(2,kk)
-c               ze=gauss3d3(3,kk)
-c               weight=weight3d3(kk)
-c            elseif((lakonl(4:5).eq.'10').or.(lakonl(4:4).eq.'4')) then
-c               xi=gauss3d6(1,kk)
-c               et=gauss3d6(2,kk)
-c               ze=gauss3d6(3,kk)
-c               weight=weight3d6(kk)
-c            else
-c               xi=gauss3d8(1,kk)
-c               et=gauss3d8(2,kk)
-c               ze=gauss3d8(3,kk)
-c               weight=weight3d8(kk)
-c            endif
-c         endif
 !
 !           calculation of the shape functions and their derivatives
 !           in the gauss point
@@ -1232,7 +1214,8 @@ c            call orthotropic(stiff,anisox)
             if(nload.gt.0) then
                call nident2(nelemload,nelem,nload,id)
                do
-                  if((id.eq.0).or.(nelemload(1,id).ne.nelem)) exit
+                  if(id.eq.0) exit
+                  if(nelemload(1,id).ne.nelem) exit
                   if((sideload(id)(1:2).ne.'BX').and.
      &               (sideload(id)(1:2).ne.'BY').and.
      &               (sideload(id)(1:2).ne.'BZ')) then
@@ -1326,24 +1309,19 @@ c                     if(iperturb(1).eq.0) then
 !
       enddo
 !
-!      write(*,*) nelem
-!      write(*,'(6(1x,e11.4))') ((s(i1,j1),i1=1,j1),j1=1,60)
-!      write(*,*)
-!
       if((buckling.eq.0).and.(nload.ne.0)) then
 !
 !       distributed loads
 !
          call nident2(nelemload,nelem,nload,id)
          do
-            if((id.eq.0).or.(nelemload(1,id).ne.nelem)) exit
+            if(id.eq.0) exit
+            if(nelemload(1,id).ne.nelem) exit
             if(sideload(id)(1:1).ne.'P') then
                id=id-1
                cycle
             endif
-c            read(sideload(id)(2:2),'(i1)') ig
             ig=ichar(sideload(id)(2:2))-48
-!
 !
 !         treatment of wedge faces
 !

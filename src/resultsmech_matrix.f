@@ -26,7 +26,7 @@
      &  reltime,calcul_fn,calcul_qa,calcul_cauchy,nener,
      &  ikin,nal,ne0,thicke,emeini,i,ielprop,prop,t0g,t1g)
 !
-!     calculates fn for a substructure (also called superelement,
+!     calculates fn for a substructure (also called superelement)
 !                provided using *MATRIX ASSEMBLE
 !     
 !     INPUT:
@@ -155,7 +155,7 @@
 !                              to be calculated from the PK2 stresses
 !     nener              if 0: internal energy calculation is not required
 !                        else: internal energy is required on output
-!     ikin               if 0: kinetic energy calculation is not requred
+!     ikin               if 0: kinetic energy calculation is not required
 !                        else: kinetic energy is required on output
 !     ne0                largest element number without contact elements (are
 !                        stored after all other elements)

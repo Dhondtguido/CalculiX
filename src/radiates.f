@@ -81,6 +81,13 @@
               xload(1,j)=0.d0
             endif
           enddo
+        elseif(textpart(i)(1:6).eq.'OP=NEW') then
+          write(*,*)
+     &         '*INFO reading *RADIATE: OP=NEW only makes sense'
+          write(*,*)
+     &         '      on the first *RADIATE card within a step.'
+          write(*,*) '      No further action is taken.'
+          write(*,*)
         elseif(textpart(i)(1:10).eq.'AMPLITUDE=') then
           read(textpart(i)(11:90),'(a80)') amplitude
           do j=nam,1,-1
@@ -126,11 +133,6 @@
           endif
           namta(3,nam)=sign(iamptemp,namta(3,iamptemp))
           iamptemp=nam
-c     if(nam.eq.1) then
-c     namtot=0
-c     else
-c     namtot=namta(2,nam-1)
-c     endif
           namtot=namtot+1
           if(namtot.gt.namtot_) then
             write(*,*) '*ERROR radiates: increase namtot_'
@@ -139,7 +141,6 @@ c     endif
           endif
           namta(1,nam)=namtot
           namta(2,nam)=namtot
-c     call reorderampl(amname,namta,nam)
           read(textpart(i)(11:30),'(f20.0)',iostat=istat) 
      &         amta(1,namtot)
           if(istat.gt.0) then
@@ -194,11 +195,6 @@ c     call reorderampl(amname,namta,nam)
           endif
           namta(3,nam)=sign(iampradi,namta(3,iampradi))
           iampradi=nam
-c     if(nam.eq.1) then
-c     namtot=0
-c     else
-c     namtot=namta(2,nam-1)
-c     endif
           namtot=namtot+1
           if(namtot.gt.namtot_) then
             write(*,*) '*ERROR radiates: increase namtot_'
@@ -207,7 +203,6 @@ c     endif
           endif
           namta(1,nam)=namtot
           namta(2,nam)=namtot
-c     call reorderampl(amname,namta,nam)
           read(textpart(i)(20:39),'(f20.0)',iostat=istat) 
      &         amta(1,namtot)
           if(istat.gt.0) then
@@ -330,9 +325,6 @@ c     call reorderampl(amname,namta,nam)
           elset(81:81)=' '
           ipos=index(elset,' ')
           elset(ipos:ipos)='E'
-c          do i=1,nset
-c            if(set(i).eq.elset) exit
-c          enddo
           call cident81(set,elset,nset,id)
           i=nset+1
           if(id.gt.0) then
@@ -346,9 +338,6 @@ c          enddo
 !     
             surface=.true.
             elset(ipos:ipos)='T'
-c            do i=1,nset
-c              if(set(i).eq.elset) exit
-c            enddo
             call cident81(set,elset,nset,id)
             i=nset+1
             if(id.gt.0) then

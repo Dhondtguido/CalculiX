@@ -38,50 +38,50 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 		      double *enern,double *xstaten,ITG *nstate_,ITG *istep,
 		      ITG *iinc,ITG *iperturb,double *ener,ITG *mi,char *output,
 		      ITG *ithermal,double *qfn,ITG *mode,ITG *noddiam,
-		      double *trab,
-		      ITG *inotr,ITG *ntrans,double *orab,ITG *ielorien,
-		      ITG *norien,
-		      char *description,double *sti,
+		      double *trab,ITG *inotr,ITG *ntrans,double *orab,
+		      ITG *ielorien,ITG *norien,char *description,double *sti,
 		      ITG *icutb,ITG *iit,double *dtime,double *qa,double *vold,
 		      double *qam,double *ram1,double *ram2,double *ram,
 		      double *cam,double *uam,ITG *ntg,double *ttime,
 		      ITG *icntrl,double *theta,double *dtheta,double *veold,
 		      double *vini,ITG *idrct,double *tper,ITG *istab,
-		      double *tmax,
-		      ITG *nactdof,double *b,double *tmin,double *ctrl,
-		      double *amta,
-		      ITG *namta,ITG *itpamp,ITG *inext,double *dthetaref,
-		      ITG *itp,
-		      ITG *jprint,ITG *jout,ITG *uncoupled,double *t1,
-		      ITG *iitterm,
+		      double *tmax,ITG *nactdof,double *b,double *tmin,
+		      double *ctrl,double *amta,ITG *namta,ITG *itpamp,
+		      ITG *inext,double *dthetaref,ITG *itp,ITG *jprint,
+		      ITG *jout,ITG *uncoupled,double *t1,ITG *iitterm,
 		      ITG *nelemload,ITG *nload,ITG *nodeboun,ITG *nboun,
-		      ITG *itg,
-		      ITG *ndirboun,double *deltmx,ITG *iflagact,char *set,
-		      ITG *nset,
-		      ITG *istartset,ITG *iendset,ITG *ialset,double *emn,
-		      double *thicke,
-		      char *jobnamec,ITG *mortar,ITG *nmat,ITG *ielprop,
-		      double *prop,
-		      ITG *ialeatoric,ITG *kscale,
-		      double *energy,double *allwk,double *energyref,
-		      double *emax,
-		      double *r_abs,double *enetoll,double *energyini,
-		      double *allwkini,
+		      ITG *itg,ITG *ndirboun,double *deltmx,ITG *iflagact,
+		      char *set,ITG *nset,ITG *istartset,ITG *iendset,
+		      ITG *ialset,double *emn,double *thicke,char *jobnamec,
+		      ITG *mortar,ITG *nmat,ITG *ielprop,double *prop,
+		      ITG *ialeatoric,ITG *kscale,double *energy,double *allwk,
+		      double *energyref,double *emax,double *r_abs,
+		      double *enetoll,double *energyini,double *allwkini,
 		      double *temax,double *sizemaxinc,ITG* ne0,ITG* neini,
-		      double *dampwk,double *dampwkini,
-		      double *energystartstep) {
-
-  char *sideload=NULL;
+		      double *dampwk,double *dampwkini,double *energystartstep,
+		      ITG *iramp,ITG *idel,ITG *iponoel,ITG *inoel,ITG *nelcon,
+		      double *elcon,ITG *ncmat_,ITG *ntmat_,
+		      ITG *materialchange) {
   
   ITG i0,ir,ip,ic,il,ig,ia,iest,iest1=0,iest2=0,iconvergence,idivergence,
     ngraph=1,k,*ipneigh=NULL,*neigh=NULL,*inum=NULL,id,istart,iend,inew,
-    i,j,mt=mi[1]+1,iexceed,iforceincsize=0,kscalemax,itf2f;
+    i,j,mt=mi[1]+1,iexceed,iforceincsize=0,kscalemax,itf2f,nramp;
 
   double df,dc,db,dd,ran,can,rap,ea,cae,ral,da,*vr=NULL,*vi=NULL,*stnr=NULL,
     *stni=NULL,*vmax=NULL,*stnmax=NULL,*cs=NULL,c1[2],c2[2],reftime,
     *fn=NULL,*eenmax=NULL,*fnr=NULL,*fni=NULL,*qfx=NULL,*cdn=NULL,
-    *cdnr=NULL,*cdni=NULL,tmp,maxdecay=0.0,r_rel,cetol,*damn=NULL,*errn=NULL;
+    *cdnr=NULL,*cdni=NULL,tmp,maxdecay=0.0,r_rel,cetol,*damn=NULL,*errn=NULL,
+    xramp,xdel,dthetaold,*accold=NULL;
 
+  /* icntrl=0 : continue with the next iteration after leaving
+                  checkconvergence.c
+     icntrl=1 : leave the iteration loop and start a new increment
+                  (icutb=0) or restart the present increment 
+                  (icutb>0) after leaving checkconvergence.c
+
+		  icutb is only relevant if icntrl=1 */ 
+
+  
   /* reset ialeatoric to zero */
 
   *ialeatoric=0;
@@ -99,6 +99,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
   ia=ctrl[7];df=ctrl[10];dc=ctrl[11];db=ctrl[12];da=ctrl[13];dd=ctrl[16];
   ran=ctrl[18];can=ctrl[19];rap=ctrl[22];ea=ctrl[23];cae=ctrl[24];
   ral=ctrl[25];cetol=ctrl[39];kscalemax=ctrl[55];itf2f=ctrl[56];
+  xramp=ctrl[57];nramp=(ITG)floor(ctrl[58]);xdel=ctrl[59];
 
   /* for face-to-face penalty contact: increase the number of iterations
      in two subsequent increments in order to increase the increment size */
@@ -198,7 +199,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
     if(*kscale>1){
       *kscale=1;
       iconvergence=0;
-      printf("\n restoring the elastic contact stifnesses to their original values \n\n");
+      printf(" Restoring the elastic contact stifnesses to their original values \n\n");
     }
   }
 
@@ -248,11 +249,6 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 
       r_rel=*r_abs/(*emax);
       if(r_rel<=-maxdecay) {
-	// deactivated on 22.03.2019
-	// energy/work may not be calculated correctly for forced BC
-	// (example: shaft)
-	// following line deactiveted on 16.07.2021
-	//      		idivergence=1;
       }else{
 		
 	/* Check if the residual is too close to the boundary */
@@ -270,7 +266,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 
   if((*nmethod==4)&&(*ithermal<2)&&(*uncoupled==0)&&(iconvergence==1)&&((*ne!=*ne0)||(*neini!=*ne0))){
 
-    /* store temporarly the value of emax: in case of forced divergence 
+    /* store temporarily the value of emax: in case of forced divergence 
        emax has to be reset. */
 
     tmp=*emax;
@@ -306,7 +302,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       *r_abs=fabs(energy[0]+energy[1]+energy[2]+energy[3]-*energyref-*allwk-*dampwk);
       tmp=1.3*(2.0*(*r_abs)/(*emax))/(1.0+sqrt(*theta));
       *enetoll=max(*enetoll,tmp);
-      printf("\n Adaption of the max-decay boundary, enetoll = %f \n",*enetoll);
+      printf(" Adaption of the max-decay boundary, enetoll = %f \n\n",*enetoll);
     }
 	
     /*
@@ -318,8 +314,8 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       tmp=energy[0]+energy[1]+energy[2]+energy[3]-*energyref-*allwk-*dampwk;
       if(tmp>*r_abs){
 	*r_abs=tmp;
-	printf("\n Adaption of the energy residual in persistent contact, \n");
-	printf("   an increasing trend has been detected.\n");
+	printf(" Adaption of the energy residual in persistent contact, \n");
+	printf("     an increasing trend has been detected.\n\n");
       }
     }
   } else {
@@ -340,7 +336,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	for(k=0;k<*nk;++k){t1[k]=vold[mt*k];}
 	*iit=1;
 	(ctrl[0])*=4;
-	printf(" thermal convergence\n\n");
+	printf(" Thermal convergence\n\n");
 	*iflagact=0;
 	return;
       }else{
@@ -370,7 +366,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
     if(iforceincsize==1){
       *dtheta=*sizemaxinc;
       *dthetaref=*sizemaxinc;
-      printf(" convergence; new increment size is forced to %e\n\n",*dtheta**tper);
+      printf(" Convergence; new increment size is forced to %e\n\n",*dtheta**tper);
     }
 	
     /* check whether next increment size must be decreased */
@@ -379,7 +375,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       if(*mortar==0){
 	*dtheta=*dthetaref*db;
 	*dthetaref=*dtheta;
-	printf(" convergence; the increment size is decreased to %e\n\n",*dtheta**tper);
+	printf(" Convergence; the increment size is decreased to %e\n\n",*dtheta**tper);
 	if(*dtheta<*tmin){
 	  printf("\n *ERROR: increment size smaller than minimum\n");
 	  printf(" best solution and residuals are in the frd file\n\n");
@@ -402,13 +398,14 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	      ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
 	      &ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
 	      ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,
-	      cdn,mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+	      cdn,mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,
+	      accold);
 
 	  FORTRAN(stop,());
 	}
       }
       else{
-	printf("convergence\n\n");}
+	printf(" Convergence\n\n");}
     }
 	
     /* check whether next increment size can be increased */
@@ -417,17 +414,17 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       if((*istab==1)&&(*idrct==0)){
 	*dtheta=*dthetaref*dd;
 	*dthetaref=*dtheta;
-	printf(" convergence; the increment size is increased to %e\n\n",*dtheta**tper);
+	printf(" Convergence; the increment size is increased to %e\n\n",*dtheta**tper);
       }
       else{
 	*istab=1;
-	printf(" convergence\n\n");
+	printf(" Convergence\n\n");
 	*dtheta=*dthetaref;
       }
     }
     else{
       *istab=0;
-      printf(" convergence\n\n");
+      printf(" Convergence\n\n");
       *dtheta=*dthetaref;
     }
 	
@@ -437,7 +434,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
     if((*dtheta>*sizemaxinc)&&(*idrct==0)){
       *dtheta=*sizemaxinc;
       *dthetaref=*dtheta;
-      printf(" the increment size exceeds the maximum allowed and is decreased to %e\n\n",*dtheta**tper);
+      printf(" The increment size exceeds the maximum allowed and is decreased to %e\n\n",*dtheta**tper);
     }
 
     /* check whether new time point exceeds end of step */
@@ -447,7 +444,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       *dtheta=1.-*theta;
       *dthetaref=*dtheta;
       if(iexceed==1)
-	printf(" the increment size exceeds the remainder of the step and is decreased to %e\n\n",*dtheta**tper);
+	printf(" The increment size exceeds the remainder of the step and is decreased to %e\n\n",*dtheta**tper);
     }
 
     /* check whether the end of the new increment exceeds a time point;
@@ -492,11 +489,22 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	}
 	(*inext)++;
 	*itp=1;
-	printf(" the increment size exceeds a time point and is decreased to %e\n\n",*dtheta**tper);
+	printf(" The increment size exceeds a time point and is decreased to %e\n\n",*dtheta**tper);
       }else{*itp=0;}
+
+      /* check whether material ramping was applied; if so,
+         recover the original properties as soon as the
+         step was finished */
+
+      *materialchange=0;
+      if((1.-*theta<=1.e-6)&&(*iramp>0)){
+	FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+				 &xramp,idel,&xdel,nk,mi,nactdof,b,iponoel,
+				 inoel,&idivergence,ipkon));
+	*materialchange=1;
+      }
     }
-  }
-  else{
+  }else{
 
     /* no convergence */
 	
@@ -527,7 +535,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	  ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
 	  &ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
 	  ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
-	  mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+	  mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,accold);
 
       FORTRAN(stop,());
     }	
@@ -551,7 +559,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       if((*ithermal!=2)&&(*mortar==1)){
 
 	if(ram[0]>1.e9){
-	  printf("divergence allowed: residual force too large\n");
+	  printf(" Divergence allowed since residual force too large\n\n");
 	  if((ram1[0]>ram2[0])&&(ram[0]>ram2[0])&&(ram[0]>c1[0]*qam[0]))
 	    idivergence=1;
 	}
@@ -559,7 +567,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	/* number of contact elements does not change */
 
 	if(*iflagact==0){
-	  printf("divergence allowed: number of contact elements stabilized\n");
+	  printf(" Divergence allowed since number of contact elements stabilized\n\n");
 	  if((ram1[0]>ram2[0])&&(ram[0]>ram2[0])&&(ram[0]>c1[0]*qam[0])){
 	    if(cam[0]<=c2[0]*uam[0]){
 	      *ialeatoric=1;
@@ -573,7 +581,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 		    
 	  if(((ram[4]>0.98*ram1[4])&&(ram[4]<1.02*ram1[4]))&&
 	     ((ram[4]>0.98*ram2[4])&&(ram[4]<1.02*ram2[4]))){
-	    printf("divergence allowed: repetitive pattern detected\n");
+	    printf(" Divergence allowed since repetitive pattern detected\n\n");
 	    if((ram1[0]>ram2[0])&&(ram[0]>ram2[0])&&(ram[0]>c1[0]*qam[0]))
 	      idivergence=1;
 	  }
@@ -583,7 +591,10 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       /* check whether in a viscous step the allowable increase in viscous
 	 strain has been exceeded */
 
-      if((idivergence==0)&&((*nmethod==-1)&&(qa[3]>cetol))) idivergence=2;
+      if((idivergence==0)&&((*nmethod==-1)&&(qa[3]>cetol))){
+	printf(" Divergence due to exceedance of CETOL \n\n");
+	idivergence=2;
+      }
 
 
       /* for thermal calculations the maximum temperature change
@@ -598,7 +609,10 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	   cf. CalculiX.c); therefore, a comparison of cam[2]
 	   with deltmx only makes sense for cam[2]<1.e30 */
 
-	if((cam[2]<1.e30)&&(cam[2]>*deltmx)) idivergence=2;
+	if((cam[2]<1.e30)&&(cam[2]>*deltmx)){
+	  printf(" Divergence due to exceedance of DELTMX \n\n");
+	  idivergence=2;
+	}
       }
 
       if(idivergence>0){
@@ -606,10 +620,6 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	  if((*mortar<=1)||((*mortar>1)&&(*iit>200))) {
 			
 	    /* fixed time increments */
-			
-	    printf("\n *ERROR: solution seems to diverge; please try \n");
-	    printf(" automatic incrementation; program stops\n");
-	    printf(" best solution and residuals are in the frd file\n\n");
 			
 	    FORTRAN(writestadiv,(istep,iinc,icutb,iit,ttime,time,
 				 dtime));
@@ -633,18 +643,20 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 		ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
 		&ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
 		ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
-		mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+		mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,accold);
 			
 	    FORTRAN(stop,());
 	  }
 	}
 	else {
 
+	  dthetaold=*dtheta;
+
 	  /* variable time increments */
 
 	  if(qa[2]>0.){
 	    *dtheta=*dtheta*qa[2];
-	    printf("increment size decrease requested by a material user routine (through pnewdt)\n\n");
+	    printf(" Increment size decrease requested by a material user routine (through pnewdt)\n\n");
 	  }else{
 	    if(idivergence==1){
 	      if((*mortar!=1)||(*icutb!=0)){              // MPADD
@@ -663,7 +675,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	    }
 	  }
 	  *dthetaref=*dtheta;
-	  printf(" divergence; the increment size is decreased to %e\n",*dtheta**tper);
+	  printf(" Divergence; the increment size is decreased to %e\n",*dtheta**tper);
 	  printf(" the increment is reattempted\n\n");
 
 	  FORTRAN(writestadiv,(istep,iinc,icutb,iit,ttime,time,
@@ -678,65 +690,97 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	  /* check whether new increment size is smaller than minimum */
 
 	  if(*dtheta<*tmin){
-	    printf("\n *ERROR: increment size smaller than minimum\n");
-	    printf(" best solution and residuals are in the frd file\n\n");
-	    NNEW(fn,double,mt**nk);
-	    NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
-	    FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
-				   nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
-				   ielorien,co,itg,ntg,vold,ielmat,thicke,ielprop,prop));
-	    ++*kode;
+	    if((nramp<0)||(*idel==1)){
+	      printf("\n *ERROR: increment size smaller than minimum\n");
+	      printf(" best solution and residuals are in the frd file\n\n");
+	      NNEW(fn,double,mt**nk);
+	      NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
+	      FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
+				     nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
+				     ielorien,co,itg,ntg,vold,ielmat,thicke,ielprop,prop));
+	      ++*kode;
 
-	    (*ttime)+=(*time);
+	      (*ttime)+=(*time);
 
-	    /* no mesh refinement */
+	      /* no mesh refinement */
 	  
-	    strcpy1(&filab[4089],"  ",2);
-	    frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
-		kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
-		xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
-		trab,inotr,ntrans,orab,ielorien,norien,description,
-		ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
-		&ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
-		ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
-		mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+	      strcpy1(&filab[4089],"  ",2);
+	      frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
+		  kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
+		  xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
+		  trab,inotr,ntrans,orab,ielorien,norien,description,
+		  ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
+		  &ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
+		  ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
+		  mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,accold);
 
-	    FORTRAN(stop,());
+	      FORTRAN(stop,());
+	    }else{
+	      *dtheta=dthetaold;
+	      *dthetaref=*dtheta;
+	      if(*iramp<nramp){
+		(*iramp)++;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }else{
+		*idel=1;
+		*iramp=0;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }
+	    }
 	  }
 	  *icntrl=1;
 	  (*icutb)++;
 	  if(*mortar==1){
 	    *kscale=kscalemax;
-	    printf("\n reducing the constant stiffnesses by a factor of %" ITGFORMAT " \n\n",*kscale);
+	    printf("\n Reducing the constant stiffnesses by a factor of %" ITGFORMAT " \n\n",*kscale);
 	  }
 
 	  /* check whether too many cutbacks */
 
 	  if(*icutb>ia){
-	    printf("\n *ERROR: too many cutbacks\n");
-	    printf(" best solution and residuals are in the frd file\n\n");
-	    NNEW(fn,double,mt**nk);
-	    NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
-	    FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
-				   nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
-				   ielorien,co,itg,ntg,vold,ielmat,thicke,ielprop,prop));
-	    ++*kode;
+	    if((nramp<0)||(*idel==1)){
+	      printf("\n *ERROR: too many cutbacks\n");
+	      printf(" best solution and residuals are in the frd file\n\n");
+	      NNEW(fn,double,mt**nk);
+	      NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
+	      FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
+				     nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
+				     ielorien,co,itg,ntg,vold,ielmat,thicke,ielprop,prop));
+	      ++*kode;
 
-	    (*ttime)+=(*time);
+	      (*ttime)+=(*time);
 
-	    /* no mesh refinement */
+	      /* no mesh refinement */
 	  
-	    strcpy1(&filab[4089],"  ",2);
-	    frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
-		kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
-		xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
-		trab,inotr,ntrans,orab,ielorien,norien,description,
-		ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
-		&ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
-		ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
-		mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+	      strcpy1(&filab[4089],"  ",2);
+	      frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
+		  kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
+		  xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
+		  trab,inotr,ntrans,orab,ielorien,norien,description,
+		  ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
+		  &ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
+		  ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
+		  mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,accold);
 
-	    FORTRAN(stop,());
+	      FORTRAN(stop,());
+	    }else{
+	      if(*iramp<nramp){
+		(*iramp)++;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }else{
+		*idel=1;
+		*iramp=0;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }
+	    }
 	  }
 	  if(*uncoupled){
 	    if(*ithermal==1){
@@ -768,7 +812,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       }
       if(iest1>iest2){iest=iest1;}else{iest=iest2;}
       if((iest>0)&&(*mortar!=1)){
-	printf(" estimated number of iterations till convergence = %" ITGFORMAT "\n",
+	printf(" Estimated number of iterations till convergence = %" ITGFORMAT "\n\n",
 	       iest);
       }
       if((((iest>ic)||(*iit==ic))&&(*mortar!=1))||((*mortar==1)&&(*iit==itf2f))){
@@ -777,7 +821,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	  if((*mortar!=1)||(*icutb!=0)) *dtheta=*dtheta*dc;
 	  *dthetaref=*dtheta;
 	  if((*mortar==1)&&(*iit==itf2f)){
-	    printf( "maximum number of iterations for face-to-face contact reached\n");
+	    printf( " Maximum number of iterations for face-to-face contact reached\n");
 	    printf(" the increment size is decreased to %e\n",*dtheta**tper);
 	    printf(" the increment is reattempted\n\n");
 	  }else{
@@ -796,66 +840,98 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	  /* check whether new increment size is smaller than minimum */
 
 	  if(*dtheta<*tmin){
-	    printf("\n *ERROR: increment size smaller than minimum\n");
-	    printf(" best solution and residuals are in the frd file\n\n");
-	    NNEW(fn,double,mt**nk);
-	    NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
-	    FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
-				   nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
-				   ielorien,co,itg,ntg,vold,ielmat,thicke,
-				   ielprop,prop));
-	    ++*kode;
+	    if((nramp<0)||(*idel==1)){
+	      printf("\n *ERROR: increment size smaller than minimum\n");
+	      printf(" best solution and residuals are in the frd file\n\n");
+	      NNEW(fn,double,mt**nk);
+	      NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
+	      FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
+				     nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
+				     ielorien,co,itg,ntg,vold,ielmat,thicke,
+				     ielprop,prop));
+	      ++*kode;
 
-	    (*ttime)+=(*time);
+	      (*ttime)+=(*time);
 
-	    /* no mesh refinement */
+	      /* no mesh refinement */
 	  
-	    strcpy1(&filab[4089],"  ",2);
-	    frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
-		kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
-		xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
-		trab,inotr,ntrans,orab,ielorien,norien,description,
-		ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
-		&ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
-		ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
-		mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+	      strcpy1(&filab[4089],"  ",2);
+	      frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
+		  kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
+		  xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
+		  trab,inotr,ntrans,orab,ielorien,norien,description,
+		  ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
+		  &ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
+		  ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
+		  mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,accold);
 
-	    FORTRAN(stop,());
+	      FORTRAN(stop,());
+	    }else{
+	      *dtheta=dthetaold;
+	      *dthetaref=*dtheta;
+	      if(*iramp<nramp){
+		(*iramp)++;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }else{
+		*idel=1;
+		*iramp=0;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }
+	    }
 	  }
 	  *icntrl=1;
 	  (*icutb)++;
 	  if(*mortar==1){
 	    *kscale=kscalemax;
-	    printf("\n reducing the constant stiffnesses by a factor of %" ITGFORMAT " \n\n",*kscale);
+	    printf("\n Reducing the constant stiffnesses by a factor of %" ITGFORMAT " \n\n",*kscale);
 	  }
 	  //		    if(*mortar==1) *kscale=100;
 
 	  if(*icutb>ia){
-	    printf("\n *ERROR: too many cutbacks\n");
-	    printf(" best solution and residuals are in the frd file\n\n");
-	    NNEW(fn,double,mt**nk);
-	    NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
-	    FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
-				   nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
-				   ielorien,co,itg,ntg,vold,ielmat,thicke,
-				   ielprop,prop));
-	    ++*kode;
+	    if((nramp<0)||(*idel==1)){
+	      printf("\n *ERROR: too many cutbacks\n");
+	      printf(" best solution and residuals are in the frd file\n\n");
+	      NNEW(fn,double,mt**nk);
+	      NNEW(inum,ITG,*nk);for(k=0;k<*nk;k++) inum[k]=1;
+	      FORTRAN(storeresidual,(nactdof,b,fn,filab,ithermal,
+				     nk,sti,stn,ipkon,inum,kon,lakon,ne,mi,orab,
+				     ielorien,co,itg,ntg,vold,ielmat,thicke,
+				     ielprop,prop));
+	      ++*kode;
 
-	    (*ttime)+=(*time);
+	      (*ttime)+=(*time);
 
-	    /* no mesh refinement */
+	      /* no mesh refinement */
 	  
-	    strcpy1(&filab[4089],"  ",2);
-	    frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
-		kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
-		xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
-		trab,inotr,ntrans,orab,ielorien,norien,description,
-		ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
-		&ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
-		ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
-		mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn);
+	      strcpy1(&filab[4089],"  ",2);
+	      frd(co,nk,kon,ipkon,lakon,ne,vold,stn,inum,nmethod,
+		  kode,filab,een,t1act,fn,ttime,epn,ielmat,matname,enern,
+		  xstaten,nstate_,istep,iinc,ithermal,qfn,mode,noddiam,
+		  trab,inotr,ntrans,orab,ielorien,norien,description,
+		  ipneigh,neigh,mi,sti,vr,vi,stnr,stni,vmax,stnmax,
+		  &ngraph,veold,ener,ne,cs,set,nset,istartset,iendset,
+		  ialset,eenmax,fnr,fni,emn,thicke,jobnamec,output,qfx,cdn,
+		  mortar,cdnr,cdni,nmat,ielprop,prop,sti,damn,&errn,accold);
 
-	    FORTRAN(stop,());
+	      FORTRAN(stop,());
+	    }else{
+	      if(*iramp<nramp){
+		(*iramp)++;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }else{
+		*idel=1;
+		*iramp=0;
+		FORTRAN(materialramping,(nelcon,elcon,ncmat_,ntmat_,nmat,iramp,
+					 &xramp,idel,&xdel,nk,mi,nactdof,b,
+					 iponoel,inoel,&idivergence,ipkon));
+	      }
+	    }
 	  }
 	  if(*uncoupled){
 	    if(*ithermal==1){
@@ -874,7 +950,7 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
       }
     }
 	
-    printf(" no convergence\n\n");
+    printf(" No convergence\n\n");
 	
     (*iit)++;
 	

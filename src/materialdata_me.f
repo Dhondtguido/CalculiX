@@ -55,18 +55,23 @@
       if(istiff.eq.1) then
 
         nelas=nelcon(1,imat)
-c     if((nelas.lt.0).or.((nelas.ne.2).and.(iorien.ne.0))) nelas=21
         if(nelas.lt.0) then
           nelas=21
         elseif((nelas.eq.2).and.(iperturb(2).eq.1)) then
+c        elseif((nelas.eq.2).and.(ithermal(1).ne.0)) then
           if(nalcon(1,imat).eq.3) then
-            nelas=9
+            if(iorien.eq.0) then
+              nelas=9
+            else
+              nelas=21
+            endif
           elseif(nalcon(1,imat).eq.6) then
             nelas=21
           endif
         elseif(nelas.eq.9) then
           if((iorien.ne.0).or.
      &         ((iperturb(2).eq.1).and.(nalcon(1,imat).eq.6))) then
+c     &         ((ithermal(1).ne.0).and.(nalcon(1,imat).eq.6))) then
             nelas=21
           endif
         endif
@@ -360,8 +365,6 @@ c        if(j.gt.0) stop
                   kin=0
                   call plcopy(plicon,nplicon,plconloc,npmat_,
      &                 ntmat_,imat,itemp,iel,kin)
-                  if((id.eq.0).or.(id.eq.nplicon(0,imat))) then
-                  endif
                 else
                   kin=0
                   call plmix(plicon,nplicon,plconloc,npmat_,
@@ -392,8 +395,6 @@ c        if(j.gt.0) stop
                   kin=1
                   call plcopy(plkcon,nplkcon,plconloc,npmat_,
      &                 ntmat_,imat,itemp,iel,kin)
-                  if((id.eq.0).or.(id.eq.nplkcon(0,imat))) then
-                  endif
                 else
                   kin=1
                   call plmix(plkcon,nplkcon,plconloc,npmat_,

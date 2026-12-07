@@ -17,10 +17,11 @@
 !     Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 !
       subroutine temperatures(inpc,textpart,set,istartset,iendset,
-     &     ialset,nset,t0,t1,nk,ithermal,iamt1,amname,nam,inoelfree,nk_,
+     &     ialset,nset,t0,t1,nk,ithermal,iamt1,amname,nam,inoel2dfree,
+     &     nk_,
      &     nmethod,temp_flag,istep,istat,n,iline,ipol,inl,ipoinp,inp,
      &     nam_,namtot_,namta,amta,ipoinpc,t1g,iamplitudedefault,
-     &     namtot,ier,itempuser,jobnamec,nuel_,co)
+     &     namtot,ier,itempuser,jobnamec,nuel_,co,t0g)
 !     
 !     reading the input deck: *TEMPERATURE
 !     
@@ -43,12 +44,12 @@
 !     
       integer istartset(*),iendset(*),ialset(*),iamt1(*),nmethod,id,
      &     nset,nk,ithermal(*),istep,istat,n,key,i,j,k,l,nam,
-     &     iamplitude,ipos,inoelfree,nk_,iline,ipol,inl,ipoinp(2,*),
+     &     iamplitude,ipos,inoel2dfree,nk_,iline,ipol,inl,ipoinp(2,*),
      &     inp(3,*),nam_,namtot,namtot_,namta(3,*),idelay,iglobstep,
      &     iamplitudedefault,ier,itempuser(*),nuel_,ipoinpc(0:*)
 !     
       real*8 t0(*),t1(*),temperature,tempgrad1,tempgrad2,amta(2,*),
-     &     t1g(2,*),a,b,c,dd,d1,d2,temp1,temp2,gradient,co(3,*)
+     &     t1g(2,*),a,b,c,dd,d1,d2,temp1,temp2,gradient,co(3,*),t0g(2,*)
 !     
       iamplitude=iamplitudedefault
       idelay=0
@@ -98,6 +99,24 @@
           do j=1,nk
             t1(j)=t0(j)
           enddo
+          if(nam.gt.0) then
+            do j=1,nk
+              iamt1(j)=0
+            enddo
+          endif
+          if((inoel2dfree.ne.0).or.(nuel_.gt.0)) then
+            do j=1,nk
+              t1g(1,j)=t0g(1,j)
+              t1g(2,j)=t0g(2,j)
+            enddo
+          endif
+        elseif(textpart(i)(1:6).eq.'OP=NEW') then
+          write(*,*)
+     &         '*INFO reading *TEMPERATURE: OP=NEW only makes sense'
+          write(*,*)
+     &         '      on the first *TEMPERATURE card within a step.'
+          write(*,*) '      No further action is taken.'
+          write(*,*)
         elseif(textpart(i)(1:10).eq.'AMPLITUDE=') then
           read(textpart(i)(11:90),'(a80)') amplitude
           do j=nam,1,-1
@@ -288,7 +307,7 @@
             endif
           endif
 !     
-          if((inoelfree.ne.0).or.(nuel_.gt.0)) then
+          if((inoel2dfree.ne.0).or.(nuel_.gt.0)) then
             tempgrad1=0.d0
             tempgrad2=0.d0
             if(n.gt.2) then
@@ -311,15 +330,16 @@
 !     
           read(textpart(1)(1:10),'(i10)',iostat=istat) l
           if(istat.eq.0) then
-            if(l.gt.nk) then
+            if((l.lt.1).or.(l.gt.nk)) then
               write(*,*) '*WARNING reading *TEMPERATURE: node ',l
-              write(*,*) '         exceeds the largest defined ',
-     &             'node number'
-              cycle
+              write(*,*) '         does not exist '
+              call inputerror(inpc,ipoinpc,iline,
+     &             "*TEMPERATURE%",ier)
+              return
             endif
             t1(l)=temperature
             if(nam.gt.0) iamt1(l)=iamplitude
-            if((inoelfree.ne.0).or.(nuel_.gt.0)) then
+            if((inoel2dfree.ne.0).or.(nuel_.gt.0)) then
               t1g(1,l)=tempgrad1
               t1g(2,l)=tempgrad2
             endif
@@ -350,7 +370,7 @@ c     enddo
               if(ialset(j).gt.0) then
                 t1(ialset(j))=temperature
                 if(nam.gt.0) iamt1(ialset(j))=iamplitude
-                if((inoelfree.ne.0).or.(nuel_.gt.0)) then
+                if((inoel2dfree.ne.0).or.(nuel_.gt.0)) then
                   t1g(1,ialset(j))=tempgrad1
                   t1g(2,ialset(j))=tempgrad2
                 endif
@@ -361,7 +381,7 @@ c     enddo
                   if(k.ge.ialset(j-1)) exit
                   t1(k)=temperature
                   if(nam.gt.0) iamt1(k)=iamplitude
-                  if((inoelfree.ne.0).or.(nuel_.gt.0)) then
+                  if((inoel2dfree.ne.0).or.(nuel_.gt.0)) then
                     t1g(1,k)=tempgrad1
                     t1g(2,k)=tempgrad2
                   endif

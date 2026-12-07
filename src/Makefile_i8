@@ -31,15 +31,20 @@ PASTIX_LIBS = ../../PaStiX/hwloc_i8/lib64/libhwloc.so ../../OpenBLAS_i8/lib/libo
 
 LIBS = \
      $(DIR)/spooles.a \
+     ../../LAPACK/lapack-3.12.1/liblapack.a \
+     ../../LAPACK/lapack-3.12.1/librefblas.a \
      ../../ARPACK_i8/libarpack_INTEL_i8.a \
      $(PASTIX_LIBS) \
      -lpthread -lm -lc
 
 CalculiX_i8: $(OCCXMAIN) CalculiX.a $(LIBS)
-	./date.pl; $(CC) $(CFLAGS) -c CalculiX.c; $(FC) -Wall -O2 -o $@ \
+	$(FC) -Wall -O2 -o $@ \
 	$(OCCXMAIN) CalculiX.a $(LIBS)
 
-CalculiX.a: $(OCCXF) $(OCCXC)
+CalculiX.a: $(OCCXF) $(OCCXC) buildinfo.o
 	ar vr $@ $?
 
-                                                                               
+# buildinfo.c contains the compile time. It is not part of SCCXC, since it
+# has to be recompiled whenever any other object file changes
+
+buildinfo.o: $(OCCXMAIN) $(OCCXF) $(OCCXC)

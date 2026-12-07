@@ -56,7 +56,7 @@
      &     elcon(0:ncmat_,ntmat_,*),rhcon(0:1,ntmat_,*),xs2(3,7),
      &     alcon(0:6,ntmat_,*),vini(0:mi(2),*),thickness,
      &     alzero(*),orab(7,*),stiff(21),rho,fn(0:mi(2),*),
-     &     fnl(3,10),skl(3,3),beta(6),q(0:mi(2),20),xl2(3,8),
+     &     fnl(3,17),skl(3,3),beta(6),q(0:mi(2),20),xl2(3,8),
      &     vkl(0:3,3),t0(*),t1(*),prestr(6,mi(1),*),eme(6,mi(1),*),
      &     ckl(3,3),vold(0:mi(2),*),eloc(6),veold(0:mi(2),*),
      &     springarea(2,*),elconloc(ncmat_),eth(6),xkl(3,3),
@@ -951,13 +951,12 @@ c     Bernhardi end
 !     
           if(ithermal(1).ne.0) then
             call calcmechstrain(vkl,vokl,emec,eth,iperturb,nalcon,imat,
-     &           xthi,vthj)
+     &           xthi,vthj,iorien)
           else
             do m1=1,6
               emec(m1)=eloc(m1)
             enddo
           endif
-c          write(*,*) 'resultsmech1 ',i,jj,(emec(m1),m1=1,6)
           if(kode.le.-100) then
             do m1=1,6
               emec0(m1)=emeini(m1,jj,i)
@@ -1000,7 +999,7 @@ c          write(*,*) 'resultsmech3 ',i,jj,(stiff(m1),m1=1,21)
 !
           if((ithermal(1).ne.0).and.(iperturb(2).eq.1)) then
             call modifystressstiff(stre,stiff,mattyp,eth,nalcon,imat,
-     &     xthi,vthj)
+     &           xthi,vthj,iorien)
           endif
 c          write(*,*) 'resultsmech4 ',i,jj,(stre(m1),m1=1,6)
 !     

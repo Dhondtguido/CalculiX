@@ -1,6 +1,6 @@
 
-CFLAGS = -Wall -g  -I ../../SPOOLES.2.2 -DARCH="Linux" -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT
-FFLAGS = -Wall -g -cpp 
+CFLAGS = -Wall -g  -I ../../SPOOLES.2.2 -DARCH="Linux" -DSPOOLES -DARPACK -DMATRIXSTORAGE -DNETWORKOUT -fopenmp
+FFLAGS = -Wall -g -cpp -fopenmp
 
 CC=cc
 FC=gfortran
@@ -22,11 +22,18 @@ DIR=../../SPOOLES.2.2
 
 LIBS = \
        $(DIR)/spooles.a \
+	../../LAPACK/lapack-3.12.1/liblapack.a \
+	../../LAPACK/lapack-3.12.1/librefblas.a \
 	../../ARPACK/libarpack_INTEL.a \
        -lpthread -lm -lc
 
-CalculiX: $(OCCXMAIN) CalculiX.a  $(LIBS)
-	./date.pl; $(CC) $(CFLAGS) -c CalculiX.c; $(FC)  -Wall -g -o $@ $(OCCXMAIN) CalculiX.a $(LIBS) -fopenmp
+CalculiX: $(OCCXMAIN) CalculiX.a $(LIBS)
+	$(FC) -Wall -g -o $@ $(OCCXMAIN) CalculiX.a  $(LIBS) -fopenmp
 
-CalculiX.a: $(OCCXF) $(OCCXC)
+CalculiX.a: $(OCCXF) $(OCCXC) buildinfo.o
 	ar vr $@ $?
+
+# buildinfo.c contains the compile time. It is not part of SCCXC, since it
+# has to be recompiled whenever any other object file changes
+
+buildinfo.o: $(OCCXMAIN) $(OCCXF) $(OCCXC)

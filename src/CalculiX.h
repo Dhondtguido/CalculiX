@@ -16,6 +16,7 @@
 /*     Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.         */
 
 #include <pthread.h>
+#include <stdio.h>
 
 #define Linux 1
 #define IRIX 2
@@ -48,10 +49,10 @@
 
 /* memory allocation, reallocation, freeing */
 
-/* allocating memory for double reals and initializing it to zero (parallell) */
+/* allocating memory for double reals and initializing it to zero (parallel) */
 #define DNEW(a,b,c) {a=(b *)u_malloc((c)*sizeof(b),__FILE__,__LINE__,#a); \
         DOUMEMSET(a,0,c,0.);}
-/* allocating memory for ITG and initializing it to zero (parallell) */
+/* allocating memory for ITG and initializing it to zero (parallel) */
 #define INEW(a,b,c) {a=(b *)u_malloc((c)*sizeof(b),__FILE__,__LINE__,#a); \
         ITGMEMSET(a,0,c,0);}
 /* allocating memory without initialization */
@@ -70,6 +71,9 @@
 #define ITG int
 #define ITGFORMAT "d"
 #endif
+
+/* compile time of the executable, defined in buildinfo.c */
+extern const char ccx_compiletime[];
 
 void FORTRAN(actideacti,(char *set,ITG *nset,ITG *istartset,ITG *iendset,
                          ITG *ialset,char *objectset,ITG *ipkon,ITG *ibject,
@@ -104,7 +108,8 @@ void FORTRAN(addimdnodedload,(ITG *nelemload,char *sideload,ITG *ipkon,
 void FORTRAN(addizdofcload,(ITG *nodeforc,ITG *ndirforc,ITG *nactdof,
              ITG *mi,ITG *izdof,ITG *nzdof,ITG *i,ITG *iznode,ITG *nznode,
              ITG *nk,ITG *imdnode,ITG *nmdnode,double *xforc,
-             ITG *ntrans,ITG *inotr));
+	     ITG *ntrans,ITG *inotr,ITG *ikmpc,ITG *ilmpc,ITG *nmpc,
+	     ITG *ipompc,ITG *nodempc,ITG *neqh));
 
 void FORTRAN(addizdofdload,(ITG *nelemload,char *sideload,ITG *ipkon,
              ITG *kon,char *lakon,ITG *nactdof,ITG *izdof,ITG *nzdof,
@@ -131,8 +136,6 @@ void FORTRAN(adjustcontactnodes,(char *tieset,ITG *ntie,ITG *itietri,double *cg,
              ITG *iendset,ITG *ialset,double *tietol,double *clearini,
              double *clearslavnode,ITG *itiefac,ITG *ipkon,ITG *kon,
              char *lakon,ITG *islavsurf));
-
-void *addmt(ITG *i);
 
 void FORTRAN(addshell,(ITG *nactdof,ITG *node,double *b,ITG *mi,ITG *iperturb,
 		       ITG *nmethod,double *cam,double *v));
@@ -174,11 +177,7 @@ void FORTRAN(applybounfem,(ITG *nodeboun,ITG *ndirboun,
 			   ITG *nodempc,ITG *ipompc,double *coefmpc,
 			   ITG *inomat,ITG *mi,ITG *ilboun,ITG *ilmpc,
 			   char *labmpc,double *coefmodmpc,ITG *iexplicit,
-			   ITG *nbouna,ITG *nbounb,ITG *nmpca,ITG *nmmpb,
-			   ITG *nfreestreama,ITG *nfreestreamb,
-			   ITG *nsolidsurfa,ITG *nsolidsurfb));
-
-void *applybounfemmt(ITG *i);
+			   ITG *nboun, ITG *nmpc,ITG *nfreestream,ITG *nsolidsurf));
 
 void FORTRAN(applybounp,(ITG *nodeboun,ITG *ndirboun,ITG *nboun,
 			 double *xbounact,ITG *nk,double *vold,double *v,
@@ -239,7 +238,7 @@ void arpack(double *co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
 	    ITG **islavsurfp,double **pslavsurfp,double **clearinip,
 	    ITG *nmat,char *typeboun,ITG *ielprop,double *prop,
 	    char *orname,ITG *inewton,double *t0g,double *t1g,
-	    double *alpha);
+	    double *alpha,ITG *imastload,double *pmastload);
 
 void arpackbu(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	      ITG *ne,
@@ -272,7 +271,7 @@ void arpackbu(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	      ITG *ipobody,ITG *ibody,double *xbody,ITG *nbody,
 	      double *thicke,char *jobnamec,ITG *nmat,ITG *ielprop,
 	      double *prop,char *orname,char *typeboun,double *t0g,
-	      double *t1g,ITG *mcs,ITG *istep);
+	      double *t1g,ITG *mcs,ITG *istep,ITG *imastload,double *pmastload);
 
 void arpackcs(double *co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
 	      ITG *ne,
@@ -309,7 +308,7 @@ void arpackcs(double *co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
 	      ITG **islavsurfp,double **pslavsurfp,double **clearinip,
 	      ITG *nmat,char *typeboun,ITG *ielprop,double *prop,
 	      char *orname,ITG *inewton,double *t0g,double *t1g,
-	      double *alpha);
+	      double *alpha,ITG *imastload,double *pmastload);
 
 void FORTRAN(assigndomtonodes,(ITG *ne,char *lakon,ITG *ipkon,ITG *kon,
              ITG *ielmat,ITG *inomat,double *elcon,ITG *ncmat_,ITG *ntmat_,
@@ -375,15 +374,19 @@ void FORTRAN(calcdatarget,(ITG *ifront,double *co,ITG *nnfront,
 
 void FORTRAN(calcdev,(double *vold,double *vcon,double *v,ITG *nk,
 		      ITG *iturbulent,ITG *mi,double *vconmax,
-		      double *vmax,ITG *iexplicit,ITG *nka,ITG *nkb));
-
-void *calcdevmt(ITG *i);
+		      double *vmax,ITG *iexplicit,ITG *num_cpus));
 
 void FORTRAN(calcenergy,(ITG *ipkon,char *lakon,ITG *kon,double *co,
                          double *ener,ITG *mi,ITG *ne,double *thicke,
                          ITG *ielmat,
                          double *energy,ITG *ielprop,double *prop,ITG *nea,
                          ITG *neb));
+
+void FORTRAN(calcglobmastsurf,(ITG *ne,ITG *ipkon,ITG *kon,char *lakon,
+			       ITG *nk,char *set,ITG *istartset,ITG *iendset,
+			       ITG *ialset,ITG *nset,ITG *nalset,
+			       ITG *imastset,ITG *nmastface,
+			       ITG *interfaceload));
 
 void *calcenergymt(ITG *i);
 
@@ -579,7 +582,8 @@ void FORTRAN(calinput,(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 		       ITG *irobustdesign,ITG *irandomtype,double *randomval,
 		       ITG *nfc,ITG *nfc_,double *coeffc,ITG *idck,ITG *ndc,
 		       ITG *ndc_,double *edc,double *coini,ITG *ndmat_,
-		       ITG *ndmcon,double *dmcon,double *dam,ITG *irefineloop));
+		       ITG *ndmcon,double *dmcon,double *dam,ITG *irefineloop,
+		       ITG *interfaceload));
 
 void FORTRAN(calinput_rfn,(double *co,char *filab,char *set,ITG *istartset,
 			   ITG *iendset,ITG *ialset,ITG *nset,ITG *nset_,
@@ -616,6 +620,10 @@ void FORTRAN(catedges_mesh,(ITG *kontet,ITG *netet_,ITG *iedg,ITG *ipoed,
 void FORTRAN(catedges_refine,(ITG *netet_,ITG *iedg,ITG *kontet,ITG *ipoed,
                        ITG *ifreeed,ITG *iedtet,ITG *ipoeled,ITG *ieled,
                        ITG *ifreele));
+
+void FORTRAN(catmastnodes,(char *lakon,ITG *ipkon,ITG *kon,ITG *istartset,
+			   ITG *iendset,ITG *ialset,ITG *imastnode,
+			   ITG *nmasts,ITG *imastset));
 
 void FORTRAN(catnodes,(ITG *ifreenn,ITG *inn,ITG *iponn,ITG *iedg,ITG *ipoed,
 		       ITG *nktet_,ITG *iexternnode,ITG *idimsh,ITG *sharp,
@@ -701,7 +709,9 @@ void checkconvergence(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
           double *energy,double *allwk,double *energyref,
           double *emax,double *enres,double *enetoll,double *energyini,
           double *allwkini,double *temax,double *reswk,ITG *ne0,
-	  ITG *neini,double *dampwk,double *dampwkini,double *energystartstep);
+	  ITG *neini,double *dampwk,double *dampwkini,double *energystartstep,
+	  ITG *iramp,ITG *idel,ITG *iponoel,ITG *inoel,ITG *nelcon,
+	  double *elcon,ITG *ncmat_,ITG *ntmat_,ITG *materialchange);
 
 void checkconvnet(ITG *icutb,ITG *iin,
                   double *cam1t,double *cam1f,double *cam1p,
@@ -916,9 +926,7 @@ void FORTRAN(con2phys,(double *vold,double *voldaux,ITG *nk,
            ITG *ntmat_,double *shcon,ITG *nshcon,double *rhcon,
 	   ITG *nrhcon,double *physcon,ITG *ithermal,ITG *compressible,
            ITG *turbulent,ITG *inomat,ITG *mi,ITG *ierr,ITG *ifreesurface,
-	   double *dgravity,double *depth,ITG *nka,ITG *nkb));
-
-void *con2physmt(ITG *i);
+	   double *dgravity,double *depth,ITG *num_cpus));
 
 void FORTRAN(condrandomfield,(double *ad,double *au,ITG *jqs,ITG *irows,
 			      ITG *ndesi,double *rhs,double *vector,
@@ -1219,6 +1227,10 @@ void dealloc_cal(ITG *ncs_,ITG **icsp,ITG *mcs,double **csp,
 		 double **coinip,ITG *ndmat_,ITG **ndmconp,double **dmconp,
 		 double **damp);
 
+void densify(double *A, const ITG *n, const double *ad, const double *au,
+             const ITG *irow, const ITG *jq, const ITG *nzs,
+             const ITG *inputformat);
+
 void FORTRAN(desiperelem,(ITG *ndesi,ITG *istartdesi,ITG *ialdesi,
                           ITG *ipoeldi,ITG *ieldi,ITG *ne,
                           ITG *istartelem,ITG *ialelem));
@@ -1238,6 +1250,10 @@ void dfdbj(double *bcont,double **dbcontp,ITG *neq,ITG *nope,
            double *coefmpc,double *fnl,ITG *nev,
            ITG **ikactcontp,ITG **ilactcontp,ITG *nactcont,ITG *nactcont_,
            ITG *mi,ITG *cyclicsymmetry,ITG *izdof,ITG *nzdof);
+
+void FORTRAN(dgesdd,(char *jobz,ITG *m,ITG *n,double *A,ITG *lda,double *s,
+                     double *u, ITG *ldu,double *vt, ITG *ldvt, double *work,
+                     ITG *lwork, ITG *IWORK, ITG *info));
       
 void FORTRAN(dgesv,(ITG *nteq,ITG *nhrs,double *ac,ITG *lda,ITG *ipiv,
                      double *bc,ITG *ldb,ITG *info)); 
@@ -1348,7 +1364,8 @@ void dyna(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,ITG *ne,
                double *ctrl,ITG *itpamp,double *tietol,ITG *nalset,
                ITG *ikforc,ITG *ilforc,double *thicke,
                ITG *nslavs,ITG *nmat,char *typeboun,ITG *ielprop,double *prop,
-               char *orname,double *t0g,double *t1g);
+	       char *orname,double *t0g,double *t1g,ITG *imastload,
+	       double *pmastload);
 
 void dynacont(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
               ITG *nodeboun,ITG *ndirboun,double *xboun,ITG *nboun,
@@ -1472,7 +1489,8 @@ void electromagnetics(double **co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
              ITG *itpamp,ITG *iviewfile,char *jobnamec,double **tietolp,
              ITG *nslavs,double *thicke,ITG *ics,ITG *nalset,ITG *nmpc_,
              ITG *nmat,char *typeboun,ITG *iaxial,ITG *nload_,ITG *nprop,
-             ITG *network,char *orname,double *t0g,double *t1g);
+	     ITG *network,char *orname,double *t0g,double *t1g,ITG *imastload,
+	     double *pmastload);
 
 void elementcpuload(ITG *neapar,ITG *nebpar,ITG *ne,ITG *ipkon,
                              ITG *num_cpus);
@@ -1629,7 +1647,8 @@ void feasibledirection(ITG *nobject,char **objectsetp,double **dgdxglobp,
 		       char *output,ITG *ntrans,ITG *inotr,double *trab,
 		       char *orname,double *xdesi,double *timepar,
 		       double *coini,ITG *ikboun,ITG *nactdof,ITG *ne2d,
-		       ITG *nkon,char *tieset,ITG *ntie);
+		       ITG *nkon,char *tieset,ITG *ntie,ITG *knor2d,
+		       ITG *iponoel2d,ITG *iponor2d,ITG *inoel2d);
 
 void FORTRAN(fill_neiel,(ITG *nef,ITG *ipnei,ITG *neiel,ITG *neielcp));
 
@@ -1667,7 +1686,7 @@ void FORTRAN(filterforward_exp,(double *adf,double *auf,ITG *jqf,ITG *irowf,
  void FORTRAN(filterforward_imp,(double *ad,double *au,double *adb,double *aub,
 				 double *feasdir,double *gradproj,double *rhs,
 				 ITG *ndesi,ITG *nodedesi,ITG *iflag,ITG *jq,
-				 ITG *irow,char *objectset));
+				 ITG *irow,char *objectset,ITG *ifilter));
 
 void filterforwardmain(double *co,double *gradproj,ITG *nk,
 		       ITG *nodedesi,ITG *ndesi,char *objectset,double *xdesi,
@@ -1751,7 +1770,7 @@ void frd(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne0,
          double *thicke,char *jobnamec,char *output,double *qfx,
          double *cdn,ITG *mortar,double *cdnr,double *cdni,ITG *nmat,
          ITG *ielprop,double *prop,double *sti,double *damn,
-	 double **errnp);
+	 double **errnp,double *accold);
 
 void frdcyc(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,double *v,
             double *stn,ITG *inum,ITG *nmethod,ITG *kode,char *filab,
@@ -1764,7 +1783,8 @@ void frdcyc(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,double *v
             ITG *ielorien,ITG *norien,double *sti,double *veold,ITG *noddiam,
             char *set,ITG *nset,double *emn,double *thicke,char *jobnamec,
             ITG *ne0,double *cdn,ITG *mortar,ITG *nmat,double *qfx,
-            ITG *ielprop,double *prop,double *damn,double **errn);
+            ITG *ielprop,double *prop,double *damn,double **errn,
+	    double *accold);
 
 void frd_norm_se(double *co,ITG *nk,double *stn,ITG *inum,ITG *nmethod,
          ITG *kode,char *filab,double *fn,double *time,ITG *nstate_,
@@ -1954,6 +1974,10 @@ void FORTRAN(gentiedmpc,(char *tieset,ITG *ntie,ITG *itietri,ITG *ipkon,
 void FORTRAN(geomview,(double *vold,double *co,double *pmid,double *e1,
              double *e2,double *e3,ITG *kontri,double *area,double *cs,
              ITG *mcs,ITG *inocs,ITG *ntrit,ITG *nk,ITG *mi,double *sidemean));
+
+double getcond(const ITG *n, const double *ad, const double *au,
+               const ITG *irow, const ITG *jq, const ITG *nzs,
+               const ITG *inputformat, ITG *ierr);
 
 void FORTRAN(getbasis,(double *xmin,double *ymin,double *zmin,double *charlen,
 		       ITG *node,double *cotet,ITG *ifatet,ITG *itetfa,
@@ -2150,7 +2174,7 @@ void ini_cal(char *jobnamec,char *output,char *fneig,char *kind1,char *kind2,
 	     ITG *istep,ITG *istat,ITG *iprestr,ITG *kode,ITG *nload,
 	     ITG *nbody,ITG *nforc,ITG *nboun,ITG *nk,ITG *nmpc,ITG *nam,
 	     ITG *nzs_,ITG *nlabel,double *ttime,ITG *iheading,ITG *nfc,
-	     ITG *nfc_,ITG *ndc,ITG *ndc_,ITG *ndam);
+	     ITG *nfc_,ITG *ndc,ITG *ndc_,ITG *ndmat_,ITG *interfaceload);
 
 void insert_cmatrix(ITG *ipointer,ITG **mast1p,ITG **nextp,ITG *i1,
 		    ITG *i2,ITG *ifree,ITG *nzs_);
@@ -2173,6 +2197,15 @@ void insertrad(ITG *ipointer,ITG **mast1p,ITG **mast2p,ITG *i1,
 void FORTRAN(integral_boundary,(double *sumfix,double *sumfree,ITG *ifaext,
                                 ITG *nfaext,ITG *ielfa,ITG *ifabou,double *vfa,
 				ITG *ipnei,double *xxn));
+
+void interfaceloading(ITG *ne,ITG *ipkon,ITG *kon,char *lakon,ITG *nk,
+		      char **set,
+		      ITG **istartset,ITG **iendset,ITG **ialset,ITG *nset,
+		      ITG *nalset,double *co,double *vold,ITG *mi,
+		      double *cs,ITG *mcs,ITG *ics,ITG **nelemloadp,
+		      char **sideloadp,double **xloadp,double **xloadoldp,
+		      ITG **iamloadp,ITG *nam,ITG *nload,ITG *nload_,
+		      ITG **imatloadp,double **pmastloadp,ITG *interfaceload);
 				
 void FORTRAN(interpolateinface,(ITG *kk,double *xstate1,double *xstateini1,
 				ITG *numpts,ITG *nstate1_,ITG *mi1,
@@ -2287,7 +2320,7 @@ void linstatic(double *co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
 	       ITG *istep,ITG *nmat,ITG *ielprop,double *prop,char *typeboun,
 	       ITG *mortar,ITG *mpcinfo,double *tietol,ITG *ics,
 	       char *orname,ITG *itempuser,double *t0g,double *t1g,
-	       ITG *jmax);
+	       ITG *jmax,ITG *imastload,double *pmastload);
 
 void FORTRAN(localaxes,(ITG *ibody,ITG *nbody,double *xbody,double *e1,
                         double *e2,double *xn));
@@ -2378,7 +2411,8 @@ void FORTRAN(mafilldmss,(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                ITG *nasym,double *pslavsurf,double *pmastsurf,ITG *mortar,
                double *clearini,ITG *ielprop,double *prop,ITG *ne0,
                ITG *nea,ITG *neb,
-	       double *freq,ITG *ndamp,double *dacon,char *set,ITG *nset));
+	       double *freq,ITG *ndamp,double *dacon,char *set,ITG *nset,
+	       ITG *imastload,double *pmastload));
 
 void mafilldmssmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                ITG *ne,ITG *ipompc,ITG *nodempc,double *coefmpc,
@@ -2406,7 +2440,8 @@ void mafilldmssmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                ITG *istartset,ITG *iendset,ITG *ialset,ITG *ntie,
                ITG *nasym,double *pslavsurf,double *pmastsurf,ITG *mortar,
                double *clearini,ITG *ielprop,double *prop,ITG *ne0,
-	       double *freq,ITG *ndamp,double *dacon,char *set,ITG *nset);
+	       double *freq,ITG *ndamp,double *dacon,char *set,ITG *nset,
+	       ITG *imastload,double *pmastload);
 
 void *mafilldmssmt(ITG *i);
 
@@ -2516,10 +2551,8 @@ void FORTRAN(mafillplhs,(ITG *kon,ITG *ipkon,char *lakon,ITG *ne,ITG *ipompc,
 void FORTRAN(mafillprhs,(ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 			 ITG *ipompc,ITG *nodempc,double *coefmpc,ITG *nmpc,
 			 double *b,ITG *nactdoh,ITG *mi,double *v,
-			 double *theta1,ITG *nea,ITG *neb,double *dtimef,
-			 ITG *ipvar,double *var,ITG *compressible));
-
-void *mafillprhsmt(ITG *i);
+			 double *theta1,ITG *ne,double *dtimef,
+			 ITG *ipvar,double *var,ITG *compressible, ITG* num_cpus));
 
 void FORTRAN(mafillsm,(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                ITG *ne,ITG *nodeboun,ITG *ndirboun,double *xboun,
@@ -2556,7 +2589,8 @@ void FORTRAN(mafillsm,(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                double *fnext,ITG *nea,ITG *neb,ITG *kscale,ITG *iponoeln,
                ITG *inoeln,ITG *network,double *smscale,ITG *mscalmethod,
 	       char *set,ITG *nset,ITG *islavelinv,
-	       double *aut,ITG *irowt,ITG *jqt,ITG *mortartrafoflag));
+	       double *aut,ITG *irowt,ITG *jqt,ITG *mortartrafoflag,
+	       ITG *imastload,double *pmastload));
 
 void FORTRAN(mafillsmcsse,(double *co,ITG *kon,ITG *ipkon,char *lakon,
                ITG *ne,ITG *ipompc,ITG *nodempc,double *coefmpc,
@@ -2662,7 +2696,8 @@ void mafillsmmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                ITG *network,ITG *ntrans,ITG *inotr,double *trab,
 	       double *smscale,ITG *mscalmethod,char *set,ITG *nset,
 	       ITG *islavelinv,
-	       double *aut,ITG *irowt,ITG *jqt,ITG *mortartrafoflag);
+	       double *aut,ITG *irowt,ITG *jqt,ITG *mortartrafoflag,
+	       ITG *imastload,double *pmastload);
 
 void mafillsmmain_duds(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
 	       ITG *ne,ITG *nodeboun,ITG *ndirboun,double *xboun,
@@ -2772,7 +2807,8 @@ void FORTRAN(mafillsmas,(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                ITG *nasym,double *pslavsurf,double *pmastsurf,ITG *mortar,
                double *clearini,ITG *ielprop,double *prop,ITG *ne0,
 	       ITG *kscale,ITG *iponoeln,ITG *inoeln,ITG *network,
-	       ITG *neam,ITG *nebm,ITG *neat,ITG *nebt,char *set,ITG *nset));
+	       ITG *neam,ITG *nebm,ITG *neat,ITG *nebt,char *set,ITG *nset,
+	       ITG *imastload,double *pmastload));
   
 void mafillsmasmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
 		ITG *nodeboun,ITG *ndirboun,double *xboun,ITG *nboun,
@@ -2802,7 +2838,7 @@ void mafillsmasmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
 		ITG *nasym,double *pslavsurf,double *pmastsurf,ITG *mortar,
 		double *clearini,ITG *ielprop,double *prop,ITG *ne0,
 		ITG *kscale,ITG *iponoeln,ITG *inoeln,ITG *network,char *set,
-		ITG *nset);
+		ITG *nset,ITG *imastload,double *pmastload);
 
 void *mafillsmasmt(ITG *i);
 
@@ -2837,7 +2873,8 @@ void FORTRAN(mafillsmcs,(double *co,ITG *nk,ITG *kon,ITG *ipkon,
                ITG *nasym,double *pslavsurf,double *pmastsurf,ITG *mortar,
                double *clearini,ITG *ielprop,double *prop,ITG *ne0,
                ITG *kscale,double *xstateini,double *xstate,ITG *nstate_,
-	       char *set,ITG *nset,double *smscale,ITG *mscalmethod));
+	       char *set,ITG *nset,double *smscale,ITG *mscalmethod,
+	       ITG *imastload,double *pmastload));
 
 void FORTRAN(mafillsmcsas,(double *co,ITG *nk,ITG *kon,ITG *ipkon,
                char *lakon,
@@ -2870,7 +2907,8 @@ void FORTRAN(mafillsmcsas,(double *co,ITG *nk,ITG *kon,ITG *ipkon,
                ITG *nasym,ITG *nstate_,double *xstateini,double *xstate,
                double *pslavsurf,double *pmastsurf,ITG *mortar,
                double *clearini,ITG *ielprop,double *prop,ITG *ne0,
-               ITG *kscale,char *set,ITG *nset));
+               ITG *kscale,char *set,ITG *nset,ITG *imastload,
+	       double *pmastload));
 
 void FORTRAN(mafillsmforc,(ITG *nforc,ITG *ndirforc,ITG *nodeforc,
              double *xforc,ITG *nactdof,double *fext,ITG *ipompc,
@@ -2956,22 +2994,27 @@ void FORTRAN(mafillv1rhs,(double *co,ITG *nk,ITG *kon,ITG *ipkon,
          double *ttime,double *timef,ITG *istep,ITG *ibody,
          double *xloadold,ITG *turbulent,
 	 ITG *nelemface,char *sideface,ITG *nface,ITG *compressible,
-	 ITG *nea,ITG *neb,double *dtimef,ITG *ipvar,double *var,
+	 double *dtimef,ITG *ipvar,double *var,
 	 ITG *ipvarf,double *varf,ITG *ipface,ITG *ifreesurface,
 	 double *depth,double *dgravity,double *cocon,ITG *ncocon,ITG *inc,
-	 double *theta1,double *reltimef,double *v));
-
-void *mafillv1rhsmt(ITG *i);
+	 double *theta1,double *reltimef,double *v,ITG* num_cpus));
 
 void FORTRAN(mafillv2rhs,(ITG *kon,ITG *ipkon,char *lakon,double *b2,double *v,
-			  ITG *nea,ITG *neb,ITG *mi,double *dtimef,ITG *ipvar,
-			  double *var,ITG *ne));
-
-void *mafillv2rhsmt(ITG *i);
+			  ITG *ne,ITG *mi,double *dtimef,ITG *ipvar,
+			  double *var,ITG *nk,ITG *num_cpus));
 
 void FORTRAN(mafillvlhs,(ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
 			 ITG *icolv,ITG *jqv,ITG *irowv,ITG *nzsv,double *adbv,
 			 double *aubv,ITG *ipvar,double *var));
+
+void FORTRAN(magneticenergy,(ITG *ipkon,char *lakon,ITG *kon,double *co,
+			     double *elcon,ITG *nelcon,ITG *mi,ITG *ne,
+			     double *sti,ITG *ielmat,ITG *ncmat_,ITG *ntmat_,
+			     double *alcon,ITG *nalcon,ITG *ithermal,
+			     double *vold,double *t1,ITG *nmethod,char *prlab,
+			     ITG *nprint,double *ttime,double *time,
+			     char *prset,ITG *istartset,ITG *iendset,
+			     ITG *ialset,char *set,ITG *nset));
 
 void FORTRAN(map3dto1d2d,(double *extnor,ITG *ipkon,ITG *inum,ITG *kon,
                           char *lakon,ITG *nfield,ITG *nk,ITG *ne,
@@ -2998,6 +3041,16 @@ void *massless1mt(ITG *i);
 void *massless2mt(ITG *i);
 
 void *massless3mt(ITG *i);
+
+void  FORTRAN(mastintpoints,(ITG *ipkon,ITG *kon,char *lakon,double *straight,
+			     ITG *nintpoint,ITG *koncont,double *co,
+			     double *vold,double *xo,double *yo,double *zo,
+			     double *x,double *y,double *z,ITG *nx,ITG *ny,
+			     ITG *nz,ITG *imastop,ITG *mi,ITG *ncont,ITG *ipe,
+			     ITG *ime,ITG *nelemload,char *sideload,ITG *nload,
+			     ITG *nload_,ITG *imastload,double *pmastload,
+			     ITG *nelemloadcpy,char *sideloadcpy,double *xload,
+			     ITG *iamload,ITG *nam));
 
 void mastruct(ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
               ITG *nodeboun,ITG *ndirboun,ITG *nboun,ITG *ipompc,
@@ -3102,6 +3155,13 @@ void mastructse(ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
               ITG *nodedesi,ITG *ndesi,ITG *icoordinate,ITG *ielorien,
               ITG *istartdesi,ITG *ialdesi);
 
+void FORTRAN(materialramping,(ITG *nelcon,double *elcon,ITG *ncmat_,
+			      ITG *ntmat_,ITG *nmat,ITG *iramp,
+			      double *xramp,ITG *idel,double *xdel,
+			      ITG *nk,ITG *mi,ITG *nactdof,double *b,
+			      ITG *iponoel,ITG *inoel,ITG *idivergence,
+			      ITG *ipkon));
+
 void matrixstorage(double *ad,double **aup,double *adb,double *aub,
                 double *sigma,ITG *icol,ITG **irowp,
                 ITG *neq,ITG *nzs,ITG *ntrans,ITG *inotr,
@@ -3202,8 +3262,9 @@ void FORTRAN(nmatrix,(double *ad,double *au,ITG *jqs,ITG *irows,ITG *ndesi,
 		      ITG *nodedesi,double *dgdxglob,ITG *nactive,ITG *nobject,
 		      ITG *nnlconst,ITG *ipoacti,ITG *nk));         
 
-void FORTRAN(nodebelongstoel,(ITG *iponoel,char *lakon,ITG *ipkon,
-                             ITG *kon,ITG *ne));
+void FORTRAN(nodebelongstoel,(ITG *iponoel,ITG *inoel,ITG *inoelsize,
+			      char *lakon,ITG *ipkon,
+			      ITG *kon,ITG *ne,ITG *nramp));
 
 void FORTRAN(nodesperface,(ITG *ipkonf,ITG *konf,char *lakonf,ITG *nface,
 			   ITG *ielfa,ITG *iponofa,ITG *inofa));
@@ -3262,7 +3323,7 @@ void nonlingeo(double **co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
 	       double *velo,double *veloo,double *energy,ITG *itempuser,
 	       ITG *ipobody,ITG *inewton,double *t0g,double *t1g,
 	       ITG *ifreebody,ITG *nlabel,ITG *ndmat_,ITG *ndmcon,
-	       double *dmcon,double *dam);
+	       double *dmcon,double *dam,ITG *imastload,double *pmastload);
 
 void FORTRAN(nonlinmpc,(double *co,double *vold,ITG *ipompc,ITG *nodempc,
 			double *coefmpc,char *labmpc,ITG *nmpc,ITG *ikboun,
@@ -3307,7 +3368,8 @@ void FORTRAN(normalsonsurface_se,(ITG *ipkon,ITG *kon,char*lakon,
              double *extnor,double *co,ITG *nk,ITG *ipoface,
              ITG *nodface,ITG *nactdof,ITG *mi,ITG *nodedesiinv,
              ITG *iregion,ITG *iponoelfa,ITG *ndesi,ITG *nodedesi,
-             ITG *nod2nd3rd,ITG *ikboun,ITG *nboun,ITG *ne2d));
+             ITG *nod2nd3rd,ITG *ikboun,ITG *nboun,ITG *ne2d,ITG *knor2d,
+             ITG *iponoel2d,ITG *iponor2d,ITG *inoel2d,ITG *ne));
 
 void FORTRAN(normalsonsurface_robust,(ITG *ipkon,ITG *kon,char *lakon,
 				      double *extnor,double *co,ITG *nk,
@@ -3435,7 +3497,7 @@ void FORTRAN(objective_shapeener_dx,(double *co1,ITG *kon1,ITG *ipkon1,
 void FORTRAN(objective_shapeener_tot,(ITG *ne,ITG *kon,ITG *ipkon,char *lakon,
              double *fint,double *vold,ITG *iperturb,ITG *mi,ITG *nactdof,
              double *dgdx,double *df,ITG *ndesi,ITG *iobject,ITG *jqs,
-             ITG *irows,double *vec,ITG *nod1st));
+             ITG *irows,double *vec,ITG *nod1st,ITG *nactdofinv));
 
 void FORTRAN(objective_peeq,(ITG *nodeset,ITG *istartset,ITG *iendset,
 			     ITG *ialset,ITG *nk,ITG *idesvar,ITG *iobject,
@@ -3553,9 +3615,7 @@ void FORTRAN(phys2con,(ITG *inomat,double *vold,ITG *ntmat_,double *shcon,
 		       ITG *nshcon,double *physcon,ITG *compressible,
 		       double *vcon,double *rhcon,ITG *nrhcon,ITG *ithermal,
 		       ITG *mi,ITG *ifreesurface,ITG *ierr,double *dgravity,
-		       double *depth,ITG *nk,ITG *nka,ITG *nkb));
-
-void *phys2conmt(ITG *i);
+		       double *depth,ITG *nk,ITG *num_cpus));
 
 void FORTRAN(postprojectgrad,(ITG *ndesi,ITG *nodedesi,double *dgdxglob,
                               ITG *nactive,ITG *nobject,ITG *nnlconst,
@@ -3613,8 +3673,6 @@ void prediction_em(double *uam,ITG *nmethod,double *bet,double *gam,double *dtim
                ITG *ithermal,ITG *nk,double *veold,double *v,
                ITG *iinc,ITG *idiscon,double *vold,ITG *nactdof,ITG *mi);
 
-void *predictmt(ITG *i);
-
 void FORTRAN(prefilter,(double *co,ITG *nodedesi,ITG *ndesi,double *xo,
                         double *yo,double *zo,double *x,double *y,
                         double *z,ITG *nx,ITG *ny,ITG *nz,char *objectset,
@@ -3645,9 +3703,7 @@ void FORTRAN(preprojectgrad,(double *vector,ITG *ndesi,ITG *nodedesi,
 void FORTRAN(presgradient,(ITG *iponoel,ITG *inoel,double *sa,
             double *shockcoef,double *dtimef,ITG *ipkon,
             ITG *kon,char *lakon,double *vold,ITG *mi,
-	    ITG *nactdoh,ITG *nka,ITG *nkb));
-
-void *presgradientmt(ITG *i);
+	    ITG *nactdoh,ITG *nk,ITG *num_cpus));
 
 void FORTRAN(prethickness,(double *co,double *xo,double *yo,
              double *zo,double *x,double *y,double *z,ITG *nx,ITG *ny,
@@ -4305,7 +4361,7 @@ void  FORTRAN(resultsprint,(double *co,ITG *nk,ITG *kon,ITG *ipkon,
        char *labmpc,double *energyini,double *energy,char *orname,
        double *xload,ITG *itiefac,double *pmastsurf,double *springarea,
        char *tieset,ITG *ipobody,ITG *ibody,double *xbody,ITG *nbody,
-       ITG *iinc,double *dam,double *damn));
+       ITG *iinc,double *dam,double *damn,double *accold));
 
 void resultsstr(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
              ITG *ne,double *v,double *stn,ITG *inum,
@@ -4478,14 +4534,15 @@ void FORTRAN(rhs,(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,
                char *matname,ITG *mi,ITG *ikactmech,ITG *nactmech,
                ITG *ielprop,double *prop,double *sti,double *xstateini,
                double *xstate,ITG *nstate_,ITG *ntrans,ITG *inotr,
-	       double *trab,double *fnext,ITG *nea,ITG *neb));
+	       double *trab,double *fnext,ITG *nea,ITG *neb,ITG *imastload,
+	       double *pmastload));
 
 void FORTRAN(rhsnodef,(double *co,ITG *kon,ITG *ne,ITG *ipompc,ITG *nodempc,
 		       double *coefmpc,ITG *nmpc,ITG *nodeforc,ITG *ndirforc,
 		       double *xforc,ITG *nforc,double *fext,ITG *nactdof,
 		       ITG *nmethod,ITG *ikmpc,ITG *ntmat_,ITG *iperturb,
 		       ITG *mi,ITG *ikactmech,ITG *nactmech,ITG *ntrans,
-		       ITG *inotr,double *trab,double *fnext));
+		       ITG *inotr,double *trab,double *fnext,ITG *ilmpc));
 
 void rhsmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
              ITG *ipompc,ITG *nodempc,double *coefmpc,ITG *nmpc,
@@ -4511,7 +4568,8 @@ void rhsmain(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
              ITG *mi,ITG *ikactmech,ITG *nactmech,ITG *ielprop,
              double *prop,
              double *sti,double *xstateini,double *xstate,ITG *nstate_,
-             ITG *ntrans,ITG *inotr,double *trab,double *fnext);
+             ITG *ntrans,ITG *inotr,double *trab,double *fnext,
+	     ITG *imastload,double *pmastload);
 
 void *rhsmt(ITG *i);
 
@@ -4610,7 +4668,7 @@ void sensi_coor(double *co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
              char *jobnamef,ITG *iponor2d,ITG *knor2d,ITG *ne2d,
              ITG *iponoel2d,ITG *inoel2d,ITG *mpcend,
 	     double *dgdxglob,double *g0,ITG **nodedesip,ITG*ndesi,
-	     ITG *nobjectstart,double **xdesip,ITG *rig);
+	     ITG *nobjectstart,double **xdesip,ITG *rig,double *fei);
 
 void sensi_orien(double *co,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,
              ITG *ne,
@@ -4702,13 +4760,12 @@ void FORTRAN(slavintpoints,(ITG *ntie,ITG *itietri,ITG *ipkon,
         ITG *kon,char *lakon,double *straight,
         ITG *nintpoint,ITG *koncont,double *co,double *vold,double *xo,
         double *yo,double *zo,double *x,double *y,double *z,ITG *nx,
-        ITG *ny,ITG *nz,ITG *islavsurf,
-        ITG *islavnode,ITG *nslavnode,ITG *imastop,
+        ITG *ny,ITG *nz,ITG *islavsurf,ITG *imastop,
         ITG *mi,ITG *ncont,ITG *ipe,ITG *ime,double *pslavsurf,
         ITG *i,ITG *l,ITG *ntri));
 
 void FORTRAN(smalldist,(double *co,double *distmin,char *lakon,
-             ITG *ipkon,ITG *kon,ITG *ne));
+             ITG *ipkon,ITG *kon,ITG *ne,ITG *ne2d));
 
 void FORTRAN(smoothbadmid,(double *cotet,ITG *kontet,ITG *ipoeln,ITG *ieln,
 			      ITG *nbadnodes,ITG *ibadnodes,
@@ -4730,18 +4787,6 @@ void FORTRAN(smoothingvertexnodes,(ITG *inn,ITG *iponn,ITG *nktet,
 			ITG *iexternnode,ITG *netet_,ITG *kontet,double *cotet,
 			ITG *ipoeln,ITG *ieln,double *h,double *quality,
 			ITG *jfix));
-
-void FORTRAN(smoothshock,(double *aub,
-			     double *sol,double *aux,ITG *irow,
-			     ITG *jq,ITG *neqa,ITG *neqb));
-
-void FORTRAN(smoothshockappend,(double *adl,
-			     double *sol,double *aux,
-			     ITG *neqa,ITG *neqb,double *sa));
-
-void *smoothshockappendmt(ITG *i);
-
-void *smoothshockmt(ITG *i);
 
 void solveeq(double *adbv,double *aubv,double *adl,
 	     double *b,double *sol,double *aux,ITG *irowv,
@@ -4767,6 +4812,9 @@ void FORTRAN(spcmatch,(double *xboun,ITG *nodeboun,ITG *ndirboun,ITG *nboun,
 	       double *reorder,ITG *nreorder,ITG *mi,char *typeboun));
 
 void FORTRAN(splitline,(char *text,char *textpart,ITG *n));
+
+void FORTRAN(spmv,(ITG *n,double *x,double *y, double *ad, double *au,
+             ITG *jq,ITG *irow,ITG *num_cpus));
 
 void spooles(double *ad,double *au,double *adb,double *aub,
              double *sigma,double *b,
@@ -4826,7 +4874,8 @@ void steadystate(double **co,ITG *nk,ITG **kon,ITG **ipkon,char **lakon,ITG *ne,
           ITG *ics,double *cs,ITG *mpcend,double *ctrl,
           ITG *ikforc,ITG *ilforc,double *thicke,ITG *nmat,
           char *typeboun,ITG *ielprop,double *prop,char *orname,
-          ITG *ndamp,double *dacon,double *t0g,double *t1g);
+	  ITG *ndamp,double *dacon,double *t0g,double *t1g,ITG *imastload,
+	  double *pmastload);
 
 void FORTRAN(stop,());
 
@@ -5178,6 +5227,11 @@ void FORTRAN(triangucont,(ITG *ncont,ITG *ntie,char *tieset,ITG *nset,
 			  ITG *koncont,char *kind1,char *kind2,double *co,
 			  ITG *nk,ITG *mortar));
 
+void FORTRAN(triangucont_load,(ITG *ncont,
+			       ITG *istartset,ITG *iendset,ITG *ialset,
+			       char *lakon,ITG *ipkon,ITG *kon,
+			       ITG *koncont,ITG *imastset));
+
 void FORTRAN(tridiagonal_nrhs,(double *a,double *b,ITG *n,ITG *m,
              ITG *nrhs));
 
@@ -5205,9 +5259,7 @@ void FORTRAN(uout,(double *v,ITG *mi,ITG *ithermal,char *filab,
 
 void FORTRAN(updatecon,(double *vold,double *vcon,double *v,ITG *nk,
 			ITG *ithermal,ITG *turbulent,ITG *mi,
-			ITG *compressible,ITG *nka,ITG *nkb));
-
-void *updateconmt(ITG *i);
+			ITG *compressible,ITG *num_cpus));
 
 void FORTRAN(updatecont,(ITG *koncont,ITG *ncont,double *co,double *vold,
                          double *cg,double *straight,ITG *mi));
@@ -5218,6 +5270,13 @@ void FORTRAN(updatecontpen,(ITG *koncont,ITG *ncont,double *co,double *vold,
                          char *tieset,ITG *nset,char *set,ITG *istartset,
                          ITG *iendset,ITG *ialset,ITG *ipkon,char *lakon,
                          ITG *kon,double *cs,ITG *mcs,ITG *ics));
+
+void FORTRAN(updatecontpen_load,(ITG *koncont,double *co,double *vold,
+				 double *cg,double *straight,ITG *mi,
+				 ITG *imastnode,ITG *nmasts,double *xmastnor,
+				 ITG *istartset,ITG *iendset,ITG *ialset,
+				 ITG *ipkon,char *lakon,ITG *kon,double *cs,
+				 ITG *mcs,ITG *ics,ITG *imastset));
 
 void FORTRAN(updategeodata,(ITG *nktet,ITG *netet_,double *h,double *d,
 			    double *dmin,ITG *ipoed,ITG *iedg,double *cotet,
@@ -5416,7 +5475,7 @@ typedef struct
   const void* ptr;
 }  CalculixExternalBehaviour;
 /*!
- * \return the description of an external beahviour
+ * \return the description of an external behaviour
  * \param[in] n : external behaviour name
  */
 const CalculixExternalBehaviour*

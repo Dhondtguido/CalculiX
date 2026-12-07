@@ -16,7 +16,8 @@
 !     along with this program; if not, write to the Free Software
 !     Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 !     
-      subroutine gen3dnor(nk,nk_,co,iponoel,inoel,iponoelmax,kon,ipkon,
+      subroutine gen3dnor(nk,nk_,co,iponoel2d,inoel2d,iponoel2dmax,kon,
+     &  ipkon,
      &  lakon,ne,thicke,offset,iponor,xnor,knor,rig,iperturb,tinc,
      &  tper,tmin,tmax,ctrl,ipompc,nodempc,coefmpc,nmpc,nmpc_,mpcfree,
      &  ikmpc,ilmpc,labmpc,ikboun,ilboun,nboun,nboun_,nodeboun,ndirboun,
@@ -42,7 +43,8 @@
       character*8 lakon(*)
       character*20 labmpc(*),label
 !     
-      integer nk,nk_,iponoel(*),inoel(3,*),iponoelmax,kon(*),ipkon(*),
+      integer nk,nk_,iponoel2d(*),inoel2d(3,*),iponoel2dmax,kon(*),
+     &     ipkon(*),
      &     ne,iponor(2,*),knor(*),rig(*),iperturb(*),ipompc(*),
      &     nmpc,nmpc_,mpcfree,ikmpc(*),ilmpc(*),ikboun(*),ilboun(*),
      &     nboun_,nodeboun(*),ndirboun(*),iamboun(*),nam,ntrans,
@@ -77,7 +79,7 @@
       do i=1,nkold
         ndepnodes=0
         idim=0
-        index=iponoel(i)
+        index=iponoel2d(i)
         if(index.eq.0) cycle
 !     
 !     nexp indicates how many times the node was expanded
@@ -95,7 +97,7 @@
         nel=0
         do
           if(index.eq.0) exit
-          ielem=inoel(1,index)
+          ielem=inoel2d(1,index)
           if((lakon(ielem)(1:1).ne.'B').and.
      &         (lakon(ielem)(1:1).ne.'T')) then
             if((lakon(ielem)(1:1).eq.'S').or.
@@ -108,7 +110,7 @@
               write(*,*) '       same node'
               call exit(201)
             endif
-            j=inoel(2,index)
+            j=inoel2d(2,index)
             jl(nel)=j
             iel(nel)=ielem
             thl1(nel)=thicke(1,indexe+j)
@@ -121,7 +123,7 @@
 !     
             off1(nel)=offset(1,ielem)
           endif
-          index=inoel(3,index)
+          index=inoel2d(3,index)
         enddo
 !     
         if(nel.gt.0) then
@@ -452,16 +454,18 @@ c
 !     
 !     locating the beam elements to which node i belongs
 !     
-        index=iponoel(i)
+        index=iponoel2d(i)
+        beam=.false.
         do
           if(index.eq.0) exit
-          ielem=inoel(1,index)
+          ielem=inoel2d(1,index)
           if((lakon(ielem)(1:1).eq.'B').or.
      &         (lakon(ielem)(1:1).eq.'T')) then
             if(lakon(ielem)(1:1).eq.'B') then
               beam=.true.
-            else
-              beam=.false.
+c   Change made August 19th, 2026. Proposed by Victor Kemp              
+c            else
+c              beam=.false.
             endif
             indexe=ipkon(ielem)
             nel=nel+1
@@ -471,7 +475,7 @@ c
               write(*,*) '        the same node'
               call exit(201)
             endif
-            j=inoel(2,index)
+            j=inoel2d(2,index)
             jl(nel)=j
             iel(nel)=ielem
             thl1(nel)=thicke(1,indexe+j)
@@ -479,7 +483,7 @@ c
             off1(nel)=offset(1,ielem)
             off2(nel)=offset(2,ielem)
           endif
-          index=inoel(3,index)
+          index=inoel2d(3,index)
         enddo
 !     
         if(nel.ge.nelshell) then
@@ -734,24 +738,26 @@ c
 !     for knor
 !     
             nexp=nexp+1
+!
+!           introduced on Aug. 16 2026 a fix proposed by Victor Kemp
+!
+            if(ifix.eq.0) then
+              indexx=ixfree
+            else
+              indexx=iponor(1,ipkon(iel(jact))+jl(jact))
+            endif
+!            
             do j=nelshell,nel
               if(ial(j).eq.1) then
                 ial(j)=2
-                if(ifix.eq.0) then
-                  iponor(1,ipkon(iel(j))+jl(j))=ixfree
-                else
-                  iponor(1,ipkon(iel(j))+jl(j))=
-     &                 iponor(1,ipkon(iel(jact))+jl(jact))
-                endif
+                iponor(1,ipkon(iel(j))+jl(j))=indexx
                 iponor(2,ipkon(iel(j))+jl(j))=ikfree
               endif
             enddo
 !     
             do j=1,3
-              xnor(ixfree+j)=xn1(j,jact)
-            enddo
-            do j=1,3
-              xnor(ixfree+3+j)=xnoref(j)
+              xnor(indexx+j)=xn1(j,jact)
+              xnor(indexx+3+j)=xnoref(j)
             enddo
             ixfree=ixfree+6
             if(lakon(iel(jact))(1:1).ne.'T') then

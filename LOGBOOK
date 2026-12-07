@@ -5535,3 +5535,159 @@ Dec 2002        - started to work on single crystal plasticity
 		  C3D8R)
                 - updated resultstherm.f for composite shells
                 - modified calcdamage.f
+
+ 17 Oct 2025    - included an example for thermal calculations in a
+                  composite shell
+
+ 2 Nov 2025     - posted ccx_2.23
+
+ 14 Nov 2025    - reset the nodal diameters to default if all equations
+                  are removed by *EQUATION,REMOVE ALL
+                - made a correction in mafillsm.f concerning thermal
+		  frequency calculations
+
+ 19 Nov 2025    - finished the correction of the base motion initial
+                  conditions.
+		- changed 1.5 into 1.5d0 etc. in couplings.f
+
+ 2 Dec 2025     - worked on material ramping at divergence
+
+ 9 Dec 2025     - worked on interface loads
+
+ 15 Jan 2026    - finished interface loading
+
+ 25 Jan 2026    - made some small changes to the sensitivity routines
+
+ 27 Jan 2026    - allowed for sets on the *PRE-TENSION SECTION and
+                  *COUPLING card
+		  
+ 28 Jan 2026    - allowed for *REFINE MESH,SMOOTHING ONLY for linear
+                  static calculations with bad Jacobians.
+
+ 6 Feb 2026     - introduced the parameter REPAIR ONLY on the
+                  *REFINE MESH card.
+
+ 13 Feb 2026    - made a modification to arpackcs.c: nonsymmetric
+                  matrices (e.g. with sliding contact) cannot be
+		  treated in combination with cyclic symmetry.
+
+ 17 Feb 2026    - removed frequency interval option for sensitivity
+ 
+ 20 Feb 2026    - removed an error in initialcontitionss.f (internal
+                  variables)
+
+ 2 March 2026   - corrected an error in CalculiX.c
+
+ 10 March 2026  - corrected an error in frictions.f
+
+ 7 April 2026   - corrected an error in addizdofcload.f and rhsnodef.f
+                  (steady state dynamics with cyclic symmetry)
+
+ 13 April 2026  - reversed the change of Juli 16, 2021: intscheme=1 is
+                  moved from before the first call of results.c in
+		  nonlingeo.c to a line after this call.
+
+ 27 April 2026  - provided print and file output for the acceleration
+
+ 28 April 2026  - made a change for zero density in materialdata_th.f
+
+ 29 April 2026  - changed safefac*elemfac to 1/dsqrt(3) for C3D8R
+                  elements in explicit dynamic calculations
+
+ 12 May 2026    - removed errors in slavintpoints.f and neartriangle.f
+
+ 18 May 2026    - changed some ERROR messages in WARNINGS in generatecycmpcs.f
+
+ 5 June 2026    - switched from pthread to openmp for parallel CFD calculations
+
+ 8 June 2026    - changed noelfiles.f taking care of contact output requests
+                  without any contact pair definition
+
+ 12 July 2026   - worked on the calculation of self-inductance.
+
+ 14 July 2026   - coded the electromagnetic energy
+
+ 27 July 2026   - defined *DAMAGE INITIATION as *MATERIAL card in
+                  readinput.c
+
+ 28 July 2026   - corrected an error for the parameter fixed on the
+                  *boundary card for cylindrical coordinates
+
+ 29 July 2026   - changed *noel* into *noelf* in compfluidfem and
+                  its subroutines
+		- included all D* elements in inoeln (also the generic
+		  ones, with a blank after the D)
+
+ 16 Aug 2026    - made some changes in writeinputdeck.f
+                - corrected an error in readnewmesh.c
+                - inserted "floor" in front of ctrl[58]
+		- changed floor into (ITG)floor for several occasions
+
+ 19 Aug 2026    - made a change in gen3dnor (proposed by Victor Kemp)
+                - improve the implementation of "DOUBLE" to store real*8
+                  accurate data in binary format in the frd-format.
+
+ 20 Aug 2026    - made a small change in writeinputdeck.f
+
+ 16 Sept 2026   - set the dimension of fnl to (3,17) (in *springforc*
+                  files and some others)
+		  
+ 17 Sept 2026   - corrected an error in initialconditionss.f
+
+ 25 Sept 2026   - added an ERROR message in bdfill.c
+                - check for surface-to-surface contact in contactprints.f
+		
+ 5 Oct 2026     - removed physcon from header of rcavi.f and rcavi2.f
+                - removed an error related to mcs in calinput.f
+		- removed an error in checkforhomnet.f
+		
+ 6 Oct 2026     - replaced gauss/weight3d14 by *3d11 (are identisch)
+                - made a change in *sections.f to take ANISO_CREEP and
+		  JOHNSONCOOK into account
+
+ 9 Oct 2026     - removed unused test examples
+                - removed errors for the multiplicative decomposition of
+		  the deformation gradient into a thermal and mechanical
+		  part, in combination with an orientation.
+
+ 10 Oct 2026    - made a correction in calcmechstrain for
+                  anorthotropic thermal expansions
+		  
+ 12 Oct 2026    - removed an error in allocation.f for dynamic mixed
+                  element input decks
+                - removed some small errors		  
+
+ 14 Oct 2026    - sharpened the *INFO for recurring OP=NEW flags within
+                  one and the same step
+		- changed dtheta=1. into dtheta=0.5 in radflowload.c
+
+ 16 Oct 2026    - modified the default values for D_i in hyperelastics.f
+                - made a correction in e_c3d.f for explicit dynamics
+		  with c3d8i-elements
+              
+ 23 Oct 2026    - made a correction in umat_abaqusnl_total.f: transformation
+                  has to be applied to the corotational stress before
+		  applying the pull-back with U^{-1}
+		- replaced the PK2-stress by the mechanical PK2-stress in
+		  umat_abaqusnl_total.f (only for large deformations)
+
+ 26 Oct 2026    - use of the Daleckii-Krein-Theorem to accelerate
+                  umat_abaqusnl_total.f
+                - corrected umat_abaqusnl.f based on umat_abaqusnl_total.f
+                - added a section in e_c3d.f for C3D8I with selective
+		  mass scaling
+                - added hourglassing control for thermal calculations with
+		  C3D8R
+		  
+ 27 Oct 2026    - changed the logic about small D1, D2 and D3 in
+                  hyperelastics.f
+
+ 30 Oct 2026    - made a correction in resultstherm.f for C3D8R.
+                - created additional input checks
+
+ 2 Nov 2026     - treated unknown types for *ELASTIC and *EXPANSION
+                - corrected OP=NEW for *TEMPERATURE
+
+ 7 Nov 2026     - made some changes in mohrcoulomb.f
+
+ 10 Nov 2026    - made a change in flowoutput.f

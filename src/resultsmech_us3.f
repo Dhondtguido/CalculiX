@@ -170,7 +170,7 @@
 !                        to be calculated from the PK2 stresses
 !     nener              if 0: internal energy calculation is not required
 !                        else: internal energy is required on output
-!     ikin               if 0: kinetic energy calculation is not requred
+!     ikin               if 0: kinetic energy calculation is not required
 !                        else: kinetic energy is required on output
 !     ne0                largest element number without contact elements (are
 !                        stored after all other elements)
@@ -380,7 +380,7 @@
 ! matrix 
         kode=2
         call linel(kode,mattyp,beta,eme,stre,stiff,elconloc,
-     &       iorien,orab,pgauss,ncmat_,nalcon,imat,ithermal)
+     &       iorien,orab,pgauss,ncmat_,nalcon,imat,ithermal,iperturb)
         do m1=1,21
           xstiff(m1,jjj,i)=stiff(m1) ! elas for each gp saved in xstiff    
         enddo
@@ -486,7 +486,7 @@
         enddo
       endif       
 !
-! Internal forces based on displacments
+! Internal forces based on displacements
 !
       if(calcul_fn.eq.1)then     
 !

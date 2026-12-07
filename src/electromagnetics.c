@@ -41,12 +41,10 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 		      char **lakonp,ITG *ne,
 		      ITG *nodeboun,ITG *ndirboun,double *xboun,ITG *nboun,
 		      ITG **ipompcp,ITG **nodempcp,double **coefmpcp,
-		      char **labmpcp,
-		      ITG *nmpc,
+		      char **labmpcp,ITG *nmpc,
 		      ITG *nodeforc,ITG *ndirforc,double *xforc,ITG *nforc,
 		      ITG **nelemloadp,char **sideloadp,double *xload,
-		      ITG *nload,
-		      ITG *nactdof,
+		      ITG *nload,ITG *nactdof,
 		      ITG **icolp,ITG **jqp,ITG **irowp,ITG *neq,ITG *nzl,
 		      ITG *nmethod,ITG **ikmpcp,ITG **ilmpcp,ITG *ikboun,
 		      ITG *ilboun,
@@ -55,7 +53,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 		      ITG **ielorienp,ITG *norien,double *orab,ITG *ntmat_,
 		      double *t0,double *t1,double *t1old,
 		      ITG *ithermal,double *prestr,ITG *iprestr,
-		      double **voldp,ITG *iperturb,double *sti,ITG *nzs, 
+		      double **voldp,ITG *iperturb,double *sti,ITG *nzs,
 		      ITG *kode,char *filab,
 		      ITG *idrct,ITG *jmax,ITG *jout,double *timepar,
 		      double *eme,
@@ -86,7 +84,8 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 		      ITG *nmpc_,
 		      ITG *nmat,char *typeboun,ITG *iaxial,ITG *nload_,
 		      ITG *nprop,
-		      ITG *network,char *orname,double *t0g,double *t1g){
+		      ITG *network,char *orname,double *t0g,double *t1g,
+		      ITG *imastload,double *pmastload){
 
   char description[13]="            ",*lakon=NULL,jobnamef[396]="",
     *labmpc=NULL,kind1[2]="E",kind2[2]="E",*set=NULL,*tieset=NULL,
@@ -99,11 +98,11 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     *itg=NULL,*ineighe=NULL,null=0,iactive[3],neqterms,ntflag,
     *ieg=NULL,ntg=0,ntr,*kontri=NULL,*nloadtr=NULL,index,
     *ipiv=NULL,ntri,mode=-1,noddiam=-1,nasym=0,*iponoel=NULL,
-    ntrit,*inocs=NULL,*nacteq=NULL,kkv,kkx,kk6,
-    *nactdog=NULL,nteq,nmastnode,imast,massact[2],
+    ntrit,*inocs=NULL,*nacteq=NULL,kkv,kkx,kk6,iramp=0,idel=0,
+    *nactdog=NULL,nteq,nmastnode,imast,massact[2],*inoel=NULL,
     *ipkon=NULL,*kon=NULL,*ielorien=NULL,nmethodact,ne2=0,
     *ielmat=NULL,inext,itp=0,symmetryflag=0,inputformat=0,
-    iitterm=0,ngraph=1,ithermalact=2,*islavact=NULL,
+    iitterm=0,ngraph=1,ithermalact[2]={2,2},*islavact=NULL,
     *ipompc=NULL,*ikmpc=NULL,*ilmpc=NULL,i0ref,irref,icref,
     *islavnode=NULL,*imastnode=NULL,*nslavnode=NULL,mortar=0,
     mt=mi[1]+1,*nactdofinv=NULL,inode,idir,*islavsurf=NULL,
@@ -113,12 +112,13 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     coriolis=0,*ipneigh=NULL,*neigh=NULL,i,icfd=0,id,node,networknode,
     iflagact=0,*nodorig=NULL,*ipivr=NULL,*inomat=NULL,*nodface=NULL,
     *ipoface=NULL,*istartset=NULL,*iendset=NULL,*ialset=NULL,
-    *nelemloadref=NULL,*iamloadref=NULL,nloadref,kscale=1,
+    *nelemloadref=NULL,*iamloadref=NULL,nloadref,kscale=1,nramp=-1,
     *nelemload=NULL,*iamload=NULL,*idefload=NULL,ialeatoric=0,
     *iponoeln=NULL,*inoeln=NULL,inoelnsize,nrhs=1,neqfreq,nzsfreq,
-    *irowfreq=NULL,*icolfreq=NULL,*jqfreq=NULL,*jq=NULL,
+    *irowfreq=NULL,*icolfreq=NULL,*jqfreq=NULL,*jq=NULL,inoelsize,
     *itiefac=NULL,mscalmethod=0,nkon0,*nintpoint=0,num_cpus,sys_cpus,
-    *islavquadel=NULL,*irowt=NULL,*jqt=NULL,mortartrafoflag=0;
+    *islavquadel=NULL,*irowt=NULL,*jqt=NULL,mortartrafoflag=0,
+    materialchange=0,irflflag=-1;
 
   double *stn=NULL,*v=NULL,*een=NULL,cam[5],*epn=NULL,*cdn=NULL,
     *f=NULL,*fn=NULL,qa[4]={0.,0.,-1.,0.},qam[2]={0.,0.},dtheta,theta,
@@ -166,7 +166,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
      (needed in resultsforc.c) */
   
   NNEW(iponoel,ITG,*nk);
-  FORTRAN(nodebelongstoel,(iponoel,lakon,ipkon,kon,ne));
+  FORTRAN(nodebelongstoel,(iponoel,inoel,&inoelsize,lakon,ipkon,kon,ne,&nramp));
 
   num_cpus=0;
   sys_cpus=0;
@@ -260,23 +260,10 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   /* copying the rotation axis and/or acceleration vector */
   for(k=0;k<7**nbody;k++){xbodyact[k]=xbody[k];}
   
-  /* assigning the body forces to the elements */ 
-  
-  /* if(*nbody>0){
-    ifreebody=*ne+1;
-    NNEW(ipobody,ITG,2*ifreebody**nbody);
-    for(k=1;k<=*nbody;k++){
-      FORTRAN(bodyforce,(cbody,ibody,ipobody,nbody,set,istartset,
-			 iendset,ialset,&inewton,nset,&ifreebody,&k));
-      RENEW(ipobody,ITG,2*(*ne+ifreebody));
-    }
-    RENEW(ipobody,ITG,2*(ifreebody-1));
-    }*/
-  
   /* for thermal calculations: forced convection and cavity
      radiation*/
   
-  if(*ithermal>1){
+  if(ithermal[0]>1){
     NNEW(itg,ITG,*nload+3**nflow);
     NNEW(ieg,ITG,*nflow);
     /* max 6 triangles per face, 4 entries per triangle */
@@ -352,7 +339,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     NNEW(bcr,double,ntr);
     NNEW(ipivr,ITG,ntr);
   }
-  if(*ithermal>1){NNEW(qfx,double,3*mi[0]**ne);}
+  if(ithermal[0]>1){NNEW(qfx,double,3*mi[0]**ne);}
   
   /* allocating a field for the instantaneous amplitude */
   
@@ -393,13 +380,13 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   
   /* calculating an initial flux norm */
   
-  if(*ithermal!=2){
+  if(ithermal[0]!=2){
     if(qau>1.e-10){qam[0]=qau;}
     else if(qa0>1.e-10){qam[0]=qa0;}
     else if(qa[0]>1.e-10){qam[0]=qa[0];}
     else {qam[0]=1.e-2;}
   }
-  if(*ithermal>1){
+  if(ithermal[0]>1){
     if(qau>1.e-10){qam[1]=qau;}
     else if(qa0>1.e-10){qam[1]=qa0;}
     else if(qa[1]>1.e-10){qam[1]=qa[1];}
@@ -423,17 +410,21 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   reltime=1.;
   time=0.;
   dtime=0.;
-  ithermalact=2;
+  // ithermalact=2;
 
   nmethodact=1;
   massact[0]=0;
   massact[1]=0;
 
-  if(*ithermal<=1){
+  if(ithermal[0]<=1){
     NNEW(qfx,double,3*mi[0]**ne);
     NNEW(t0,double,*nk);
   }
   if(strcmp1(&filab[3567],"ECD ")==0){NNEW(qfn,double,3**nk);}
+
+  /*  for(i=0;i<*nprint;i++){
+    if(strcmp1(&prlab[6*i],"RFL ")==0) {irflflag=i;strcpy2(&prlab[6*i],"    ",4);}
+    }*/
   
   /* the coil current is assumed to be applied at once, i.e. as 
      step loading; the calculation, however, is a quasi-static
@@ -442,7 +433,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   FORTRAN(tempload,(xforcold,xforc,xforcact,iamforc,&null,xloadold,xload,
 		    xloadact,iamload,&null,ibody,xbody,&null,xbodyold,xbodyact,
 		    t1old,t1,t1act,iamt1,nk,amta,
-		    namta,&null,ampli,&time,&reltime,ttime,&dtime,&ithermalact,
+		    namta,&null,ampli,&time,&reltime,ttime,&dtime,ithermalact,
 		    nmethod,
 		    xbounold,xboun,xbounact,iamboun,nboun,
 		    nodeboun,ndirboun,nodeforc,ndirforc,istep,&iinc,
@@ -469,7 +460,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	     labmpc,nk,&memmpc_,&icascade,&maxlenmpc,
 	     kon,ipkon,lakon,ne,nactdof,icol,jq,&irow,isolver,
 	     neq,nzs,&nmethodact,&f,&fext,&b,&aux2,&fini,&fextini,
-	     &adb,&aub,&ithermalact,iperturb,mass,mi,iexpl,&mortar,
+	     &adb,&aub,ithermalact,iperturb,mass,mi,iexpl,&mortar,
              typeboun,&cv,&cvini,&iit,network,itiefac,&ne0,&nkon0,
 	     nintpoint,islavsurf,pmastsurf,tieset,ntie,&num_cpus,
 	     ielmat,matname);
@@ -491,7 +482,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 
   results(co,nk,kon,ipkon,lakon,ne,v,stn,inum,stx,
 	  elcon,nelcon,rhcon,nrhcon,alcon,nalcon,alzero,ielmat,
-	  ielorien,norien,orab,ntmat_,t0,t1act,&ithermalact,
+	  ielorien,norien,orab,ntmat_,t0,t1act,ithermalact,
 	  prestr,iprestr,filab,eme,emn,een,iperturb,f,fn,nactdof,&iout,
 	  qa,vold,b,nodeboun,ndirboun,xbounact,nboun,ipompc,nodempc,coefmpc,
 	  labmpc,nmpc,&nmethodact,cam,&neq[1],veold,accold,&bet,
@@ -524,7 +515,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	       &nmethodact,ikmpc,ilmpc,ikboun,ilboun,
 	       elcon,nelcon,rhcon,nrhcon,alcon,nalcon,alzero,
 	       ielmat,ielorien,norien,orab,ntmat_,
-	       t0,t1act,&ithermalact,prestr,iprestr,vold,iperturb,sti,
+	       t0,t1act,ithermalact,prestr,iprestr,vold,iperturb,sti,
 	       nzs,stx,adb,aub,iexpl,plicon,nplicon,plkcon,nplkcon,
 	       xstiff,npmat_,&dtime,matname,mi,
 	       ncmat_,massact,&stiffness,&buckling,&rhsi,&intscheme,
@@ -534,7 +525,8 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	       tieset,istartset,iendset,ialset,ntie,&nasym,pslavsurf,
 	       pmastsurf,&mortar,clearini,ielprop,prop,&ne0,fnext,&kscale,
 	       iponoeln,inoeln,network,ntrans,inotr,trab,smscale,&mscalmethod,
-	       set,nset,islavquadel,aut,irowt,jqt,&mortartrafoflag);
+	       set,nset,islavquadel,aut,irowt,jqt,&mortartrafoflag,
+	       imastload,pmastload);
   
   if(nmethodact==0){
       
@@ -545,12 +537,12 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     ptime=*ttime+time;
     frd(co,nk,kon,ipkon,lakon,ne,v,stn,inum,&nmethodact,
 	kode,filab,een,t1,fn,&ptime,epn,ielmat,matname,enern,xstaten,
-	nstate_,istep,&iinc,&ithermalact,qfn,&mode,&noddiam,trab,inotr,
+	nstate_,istep,&iinc,ithermalact,qfn,&mode,&noddiam,trab,inotr,
 	ntrans,orab,ielorien,norien,description,ipneigh,neigh,
 	mi,sti,vr,vi,stnr,stni,vmax,stnmax,&ngraph,veold,ener,ne,
 	cs,set,nset,istartset,iendset,ialset,eenmax,fnr,fni,emn,
 	thicke,jobnamec,output,qfx,cdn,&mortar,cdnr,cdni,nmat,ielprop,
-	prop,sti,damn,&errn);
+	prop,sti,damn,&errn,accold);
       
     FORTRAN(stop,());
       
@@ -618,7 +610,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   NNEW(inum,ITG,*nk);
   results(co,nk,kon,ipkon,lakon,ne,v,stn,inum,stx,
 	  elcon,nelcon,rhcon,nrhcon,alcon,nalcon,alzero,ielmat,
-	  ielorien,norien,orab,ntmat_,t0,t1act,&ithermalact,
+	  ielorien,norien,orab,ntmat_,t0,t1act,ithermalact,
 	  prestr,iprestr,filab,eme,emn,een,iperturb,
 	  f,fn,nactdof,&iout,qa,vold,b,nodeboun,
 	  ndirboun,xbounact,nboun,ipompc,
@@ -682,21 +674,21 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     ptime=*ttime+time;
     frdcyc(co,nk,kon,ipkon,lakon,ne,v,stn,inum,&nmethodact,kode,filab,een,
 	   t1act,fn,&ptime,epn,ielmat,matname,cs,mcs,nkon,enern,xstaten,
-	   nstate_,istep,&iinc,iperturb,ener,mi,output,&ithermalact,qfn,
+	   nstate_,istep,&iinc,iperturb,ener,mi,output,ithermalact,qfn,
 	   ialset,istartset,iendset,trab,inotr,ntrans,orab,ielorien,
 	   norien,stx,veold,&noddiam,set,nset,emn,thicke,jobnamec,ne,
-	   cdn,&mortar,nmat,qfx,ielprop,prop,damn,&errn);
+	   cdn,&mortar,nmat,qfx,ielprop,prop,damn,&errn,accold);
   }else{
       
     ptime=*ttime+time;
     frd(co,nk,kon,ipkon,lakon,ne,v,stn,inum,&nmethodact,
 	kode,filab,een,t1act,fn,&ptime,epn,ielmat,matname,enern,xstaten,
-	nstate_,istep,&iinc,&ithermalact,qfn,&mode,&noddiam,trab,inotr,
+	nstate_,istep,&iinc,ithermalact,qfn,&mode,&noddiam,trab,inotr,
 	ntrans,orab,ielorien,norien,description,ipneigh,neigh,
 	mi,stx,vr,vi,stnr,stni,vmax,stnmax,&ngraph,veold,ener,ne,
 	cs,set,nset,istartset,iendset,ialset,eenmax,fnr,fni,emn,
 	thicke,jobnamec,output,qfx,cdn,&mortar,cdnr,cdni,nmat,ielprop,
-	prop,sti,damn,&errn);
+	prop,sti,damn,&errn,accold);
       
   }
   SFREE(inum);SFREE(v);SFREE(fn);
@@ -705,6 +697,15 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 
   if(ntflag==1){
     strcpy1(&filab[87],"NT  ",4);
+  }
+  /*  if(irflflag>-1){
+    strcpy2(&prlab[6*irflflag],"RFL ",4);
+    }*/
+
+  /* removing current output */
+  
+  for(i=0;i<*nprint;i++){
+    if(strcmp1(&prlab[6*i],"RECU")==0) {irflflag=i;strcpy2(&prlab[6*i],"    ",4);}
   }
 
   NNEW(inomat,ITG,*nk);
@@ -719,7 +720,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 
   biosav(ipkon,kon,lakon,ne,co,qfx,h0ref,mi,inomat,nk);
 
-  if(*ithermal<=1){SFREE(qfx);SFREE(t0);}
+  if(ithermal[0]<=1){SFREE(qfx);SFREE(t0);}
   if(strcmp1(&filab[3567],"ECD ")==0)SFREE(qfn);
   
   /* deactivating the shell elements */
@@ -763,7 +764,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     /* tied contact constraints: generate appropriate MPC's */
       
     tiedcontact(ntie,tieset,nset,set,istartset,iendset,ialset,
-		lakon,ipkon,kon,tietol,nmpc, &mpcfree,&memmpc_,
+		lakon,ipkon,kon,tietol,nmpc,&mpcfree,&memmpc_,
 		&ipompc,&labmpc,&ikmpc,&ilmpc,&fmpc,&nodempc,&coefmpc,
 		ithermal,co,vold,&icfd,nmpc_,mi,nk,istep,ikboun,nboun,
 		kind1,kind2,jobnamef);
@@ -848,7 +849,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   /* saving the distributed loads (volume heating will be
      added because of Joule heating) */
 
-  //  if((*ithermal==3)||(*nmethod==2)){
+  //  if((ithermal[0]==3)||(*nmethod==2)){
   if((*nmethod==2)||(*nmethod==4)){
     nloadref=*nload;
     NNEW(nelemloadref,ITG,2**nload);
@@ -869,7 +870,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     RENEW(sideload,char,20**nload_);
   }
 
-  if((*ithermal==1)||(*ithermal>=3)){
+  if((ithermal[0]==1)||(ithermal[0]>=3)){
     NNEW(t1ini,double,*nk);
     NNEW(t1act,double,*nk);
     for(k=0;k<*nk;++k){t1act[k]=t1old[k];}
@@ -889,7 +890,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       memcpy(&vini[0],&vold[0],sizeof(double)*mt**nk);
 	  
       for(k=0;k<*nboun;++k){xbounini[k]=xbounact[k];}
-      if((*ithermal==1)||(*ithermal>=3)){
+      if((ithermal[0]==1)||(ithermal[0]>=3)){
 	for(k=0;k<*nk;++k){t1ini[k]=t1act[k];}
       }
       for(k=0;k<neq[1];++k){
@@ -935,7 +936,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     /* restoring the distributed loading before adding the
        Joule heating */
 
-    //    if((*ithermal==3)||(*nmethod==2)){
+    //    if((ithermal[0]==3)||(*nmethod==2)){
     if((*nmethod==2)||(*nmethod==4)){
       *nload=nloadref;
       DMEMSET(nelemload,0,2**nload_,0);
@@ -972,7 +973,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
     for(i=0;i<3**nk;i++){h0[i]=h0ref[i]*h0scale;}
 
     for(i=0;i<3;i++){cam[i]=0.;}for(i=3;i<5;i++){cam[i]=0.5;}
-    if(*ithermal>1){
+    if(ithermal[0]>1){
       radflowload(itg,ieg,&ntg,&ntr,adrad,aurad,bcr,ipivr,
 		  ac,bc,nload,sideload,nelemload,xloadact,lakon,ipiv,ntmat_,
 		  vold,shcon,nshcon,ipkon,kon,co,
@@ -1064,7 +1065,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	/* restoring the distributed loading before adding the
 	   Joule heating */
 
-	//	if((*ithermal==3)||(*nmethod==2)){
+	//	if((ithermal[0]==3)||(*nmethod==2)){
 	if((*nmethod==2)||(*nmethod==4)){
 	  *nload=nloadref;
 	  DMEMSET(nelemload,0,2**nload_,0);
@@ -1103,7 +1104,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	for(i=0;i<3**nk;i++){h0[i]=h0ref[i]*h0scale;}
 
 	for(i=0;i<3;i++){cam[i]=0.;}for(i=3;i<5;i++){cam[i]=0.5;}
-	if(*ithermal>1){
+	if(ithermal[0]>1){
 	  radflowload(itg,ieg,&ntg,&ntr,adrad,aurad,
 		      bcr,ipivr,ac,bc,nload,sideload,nelemload,xloadact,lakon,
 		      ipiv,
@@ -1141,7 +1142,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	SFREE(idefload);
       }
 
-      if(*ithermal==3){
+      if(ithermal[0]==3){
 	for(k=0;k<*nk;++k){t1act[k]=vold[mt*k];}
       }
 	      
@@ -1200,7 +1201,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	    mi,sti,vr,vi,stnr,stni,vmax,stnmax,&ngraph,veold,ener,ne,
 	    cs,set,nset,istartset,iendset,ialset,eenmax,fnr,fni,emn,
 	    thicke,jobnamec,output,qfx,cdn,&mortar,cdnr,cdni,nmat,
-	    ielprop,prop,sti,damn,&errn);
+	    ielprop,prop,sti,damn,&errn,accold);
 	      
       }
 	  
@@ -1270,7 +1271,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 
 	/* electromagnetic part */
 	      
-	if(*ithermal!=2){
+	if(ithermal[0]!=2){
 	  for(k=0;k<neq[0];++k){
 	    ad[k]=adb[k]/dtime+ad[k];
 	  }
@@ -1289,7 +1290,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	      
 	/* thermal part */
 	      
-	if(*ithermal>1){
+	if(ithermal[0]>1){
 	  for(k=neq[0];k<neq[1];++k){
 	    ad[k]=adb[k]/dtime+ad[k];
 	  }
@@ -1313,7 +1314,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	  
       if(*isolver==0){
 #ifdef SPOOLES
-	if(*ithermal<2){
+	if(ithermal[0]<2){
 	  spooles(ad,au,adb,aub,&sigma,b,icol,irow,&neq[0],&nzs[0],
 		  &symmetryflag,&inputformat,&nzs[2]);
 	}else{
@@ -1339,7 +1340,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	  FORTRAN(stop,());
 	}
 	token=1;
-	if(*ithermal<2){
+	if(ithermal[0]<2){
 	  sgi_main(ad,au,adb,aub,&sigma,b,icol,irow,&neq[0],&nzs[0],token);
 	}else{
 	  sgi_main(ad,au,adb,aub,&sigma,b,icol,irow,&neq[1],&nzs[1],token);
@@ -1363,7 +1364,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       }
       else if(*isolver==7){
 #ifdef PARDISO
-	if(*ithermal<2){
+	if(ithermal[0]<2){
 	  pardiso_main(ad,au,adb,aub,&sigma,b,icol,irow,&neq[0],&nzs[0],
 		       &symmetryflag,&inputformat,jq,&nzs[2],&nrhs);
 	}else{
@@ -1377,7 +1378,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       }
       else if(*isolver==8){
 #ifdef PASTIX
-	if(*ithermal<2){
+	if(ithermal[0]<2){
 	  pastix_main(ad,au,adb,aub,&sigma,b,icol,irow,&neq[0],&nzs[0],
 		      &symmetryflag,&inputformat,jq,&nzs[2],&nrhs);
 	}else{
@@ -1437,14 +1438,14 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 		       nbody);
       SFREE(inum);
 	  
-      if(*ithermal!=2){
+      if(ithermal[0]!=2){
 	if(cam[0]>uam[0]){uam[0]=cam[0];}      
 	if(qau<1.e-10){
 	  if(qa[0]>ea*qam[0]){qam[0]=(qamold[0]*jnz+qa[0])/(jnz+1);}
 	  else {qam[0]=qamold[0];}
 	}
       }
-      if(*ithermal>1){
+      if(ithermal[0]>1){
 	if(cam[1]>uam[1]){uam[1]=cam[1];}      
 	if(qau<1.e-10){
 	  if(qa[1]>ea*qam[1]){qam[1]=(qamold[1]*jnz+qa[1])/(jnz+1);}
@@ -1471,9 +1472,9 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	ram[k]=0.;
       }
 
-      if(*ithermal!=2) ram[0]=0.;
+      if(ithermal[0]!=2) ram[0]=0.;
 
-      if(*ithermal>1){
+      if(ithermal[0]>1){
 	for(k=neq[0];k<neq[1];++k){
 	  err=fabs(b[k]);
 	  if(err>ram[1]){ram[1]=err;ram[3]=k+0.5;}
@@ -1482,7 +1483,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	  
       /* printing residuals */
 	  
-      if(*ithermal>1){
+      if(ithermal[0]>1){
 	if(ram[1]<1.e-6) ram[1]=0.;      
 	printf(" average flux= %f\n",qa[1]);
 	printf(" time avg. flux= %f\n",qam[1]);
@@ -1508,29 +1509,30 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       /* athermal electromagnetic calculations are linear:
 	 set iit=2 to force convergence */
 
-      if(*ithermal<=1) iit=2;
+      if(ithermal[0]<=1) iit=2;
 	  
       // MPADD: need for fake energy values!
-      double energy[4] = {0, 0, 0, 0};
+      double energy[4] = {0,0,0,0};
       double allwk     = 0.0;
       double energyref = 0.0;
-      double emax, enres,enetoll, reswk, dampwk, allwkini;
+      double emax,enres,enetoll,reswk,dampwk,allwkini;
 
-      checkconvergence(co,nk,kon,ipkon,lakon,ne,stn,nmethod, 
-		       kode,filab,een,t1act,&time,epn,ielmat,matname,enern, 
+      checkconvergence(co,nk,kon,ipkon,lakon,ne,stn,nmethod,
+		       kode,filab,een,t1act,&time,epn,ielmat,matname,enern,
 		       xstaten,nstate_,istep,&iinc,iperturb,ener,mi,output,
 		       ithermal,qfn,&mode,&noddiam,trab,inotr,ntrans,orab,
 		       ielorien,norien,description,sti,&icutb,&iit,&dtime,qa,
 		       vold,qam,ram1,ram2,ram,cam,uam,&ntg,ttime,&icntrl,
-		       &theta,&dtheta,veold,vini,idrct,tper,&istab,tmax, 
+		       &theta,&dtheta,veold,vini,idrct,tper,&istab,tmax,
 		       nactdof,b,tmin,ctrl,amta,namta,itpamp,&inext,&dthetaref,
 		       &itp,&jprint,jout,&uncoupled,t1,&iitterm,nelemload,
 		       nload,nodeboun,nboun,itg,ndirboun,&deltmx,&iflagact,
 		       set,nset,istartset,iendset,ialset,emn,thicke,jobnamec,
 		       &mortar,nmat,ielprop,prop,&ialeatoric,&kscale,
-		       energy, &allwk, &energyref,&emax, &enres, &enetoll,        //MPADD
-		       energyini, &allwkini ,&allwk, &reswk, &ne0, &ne0, &dampwk, //MPADD
-		       &dampwk, energy);                                          //MPADD
+		       energy,&allwk,&energyref,&emax,&enres,&enetoll,
+		       energyini,&allwkini,&allwk,&reswk,&ne0,&ne0,&dampwk,
+		       &dampwk,energy,&iramp,&idel,iponoel,inoel,nelcon,
+		       elcon,ncmat_,ntmat_,&materialchange);
     }
       
     /*********************************************************/
@@ -1550,7 +1552,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       memcpy(&vold[0],&vini[0],sizeof(double)*mt**nk);
 	  
       for(k=0;k<*nboun;++k){xbounact[k]=xbounini[k];}
-      if((*ithermal==1)||(*ithermal>=3)){
+      if((ithermal[0]==1)||(ithermal[0]>=3)){
 	for(k=0;k<*nk;++k){t1act[k]=t1ini[k];}
       }
       for(k=0;k<neq[1];++k){
@@ -1570,7 +1572,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	  
       NNEW(v,double,mt**nk);
       NNEW(fn,double,mt**nk);
-      if(*ithermal>1) NNEW(qfn,double,3**nk);
+      if(ithermal[0]>1) NNEW(qfn,double,3**nk);
       if((strcmp1(&filab[3741],"EMFE")==0)||
 	 (strcmp1(&filab[3828],"EMFB")==0)) NNEW(stn,double,6**nk);
       NNEW(inum,ITG,*nk);
@@ -1636,7 +1638,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	       nstate_,istep,&iinc,iperturb,ener,mi,output,ithermal,qfn,
 	       ialset,istartset,iendset,trab,inotr,ntrans,orab,ielorien,
 	       norien,stx,veold,&noddiam,set,nset,emn,thicke,jobnamec,ne,
-	       cdn,&mortar,nmat,qfx,ielprop,prop,damn,&errn);
+	       cdn,&mortar,nmat,qfx,ielprop,prop,damn,&errn,accold);
       }else{
 	      
 	ptime=*ttime+time;
@@ -1648,12 +1650,12 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	    mi,stx,vr,vi,stnr,stni,vmax,stnmax,&ngraph,veold,ener,ne,
 	    cs,set,nset,istartset,iendset,ialset,eenmax,fnr,fni,emn,
 	    thicke,jobnamec,output,qfx,cdn,&mortar,cdnr,cdni,nmat,
-	    ielprop,prop,sti,damn,&errn);
+	    ielprop,prop,sti,damn,&errn,accold);
 	      
       }
 	  
       SFREE(v);SFREE(fn);SFREE(inum);
-      if(*ithermal>1){SFREE(qfn);}
+      if(ithermal[0]>1){SFREE(qfn);}
       if((strcmp1(&filab[3741],"EMFE")==0)||
 	 (strcmp1(&filab[3828],"EMFB")==0)) SFREE(stn);
 	  
@@ -1746,6 +1748,13 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 			    iamload,nam,idefload,ncmat_,ntmat_,
 			    alcon,nalcon,ithermal,vold,t1,nmethod));
       SFREE(idefload);
+	  
+      /* calculating and printing the magnetic energy  */
+      
+      FORTRAN(magneticenergy,(ipkon,lakon,kon,co,elcon,nelcon,
+          mi,ne,stx,ielmat,ncmat_,ntmat_,
+          alcon,nalcon,ithermal,vold,t1,nmethod,prlab,nprint,
+          ttime,&time,prset,istartset,iendset,ialset,set,nset));
 
       SFREE(stx);SFREE(fn);
 
@@ -1768,7 +1777,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	  mi,stx,vr,vi,stnr,stni,vmax,stnmax,&ngraph,veold,ener,ne,
 	  cs,set,nset,istartset,iendset,ialset,eenmax,fnr,fni,emn,
 	  thicke,jobnamec,output,qfx,cdn,&mortar,cdnr,cdni,nmat,
-	  ielprop,prop,sti,damn,&errn);
+	  ielprop,prop,sti,damn,&errn,accold);
 
       SFREE(v);
       
@@ -1786,7 +1795,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       
       NNEW(v,double,mt**nk);
       NNEW(fn,double,mt**nk);
-      if(*ithermal>1) NNEW(qfn,double,3**nk);
+      if(ithermal[0]>1) NNEW(qfn,double,3**nk);
       if((strcmp1(&filab[3741],"EMFE")==0)||
 	 (strcmp1(&filab[3828],"EMFB")==0)) NNEW(stn,double,6**nk);
       NNEW(inum,ITG,*nk);
@@ -1831,7 +1840,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	       nstate_,istep,&iinc,iperturb,ener,mi,output,ithermal,qfn,
 	       ialset,istartset,iendset,trab,inotr,ntrans,orab,ielorien,
 	       norien,stx,veold,&noddiam,set,nset,emn,thicke,jobnamec,ne,
-	       cdn,&mortar,nmat,qfx,ielprop,prop,damn,&errn);
+	       cdn,&mortar,nmat,qfx,ielprop,prop,damn,&errn,accold);
       }else{
 	      
 	ptime=*ttime+time;
@@ -1842,12 +1851,12 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 	    mi,stx,vr,vi,stnr,stni,vmax,stnmax,&ngraph,veold,ener,ne,
 	    cs,set,nset,istartset,iendset,ialset,eenmax,fnr,fni,emn,
 	    thicke,jobnamec,output,qfx,cdn,&mortar,cdnr,cdni,nmat,
-	    ielprop,prop,sti,damn,&errn);
+	    ielprop,prop,sti,damn,&errn,accold);
 	      
       }
 	  
       SFREE(v);SFREE(fn);SFREE(inum);
-      if(*ithermal>1){SFREE(qfn);}
+      if(ithermal[0]>1){SFREE(qfn);}
       if((strcmp1(&filab[3741],"EMFE")==0)||
 	 (strcmp1(&filab[3828],"EMFB")==0)) SFREE(stn);
     }
@@ -1856,7 +1865,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
 
   /* restoring the distributed loading  */
 
-  //  if((*ithermal==3)||(*nmethod==2)){
+  //  if((ithermal[0]==3)||(*nmethod==2)){
   if((*nmethod==2)||(*nmethod==4)){
     *nload=nloadref;
     (*nload_)-=ne2;
@@ -1892,7 +1901,7 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
        step was thermal or thermomechanical */
       
     if(ndirboun[k]==0){
-      if(*ithermal<2) continue;
+      if(ithermal[0]<2) continue;
 	  
       /* mechanical boundary conditions are updated only
 	 if the step was not thermal or the node is a
@@ -1905,20 +1914,20 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
       if(id>0){
 	if(itg[id-1]==node) networknode=1;
       }
-      if((*ithermal==2)&&(networknode==0)) continue;
+      if((ithermal[0]==2)&&(networknode==0)) continue;
     }
     xbounold[k]=xbounact[k];
   }
   for(k=0;k<*nforc;++k){xforcold[k]=xforcact[k];}
   for(k=0;k<2**nload;++k){xloadold[k]=xloadact[k];}
   for(k=0;k<7**nbody;k=k+7){xbodyold[k]=xbodyact[k];}
-  if(*ithermal==1){
+  if(ithermal[0]==1){
     for(k=0;k<*nk;++k){t1old[k]=t1act[k];}
     for(k=0;k<*nk;++k){vold[mt*k]=t1act[k];}
   }
-  else if(*ithermal>1){
+  else if(ithermal[0]>1){
     for(k=0;k<*nk;++k){t1[k]=vold[mt*k];}
-    if(*ithermal>=3){
+    if(ithermal[0]>=3){
       for(k=0;k<*nk;++k){t1old[k]=t1act[k];}
     }
   }
@@ -1931,9 +1940,9 @@ void electromagnetics(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,
   SFREE(xbounact);SFREE(xforcact);SFREE(xloadact);SFREE(xbodyact);
   //  if(*nbody>0) SFREE(ipobody);
   SFREE(fext);SFREE(ampli);SFREE(xbounini);SFREE(xstiff);
-  if((*ithermal==1)||(*ithermal>=3)){SFREE(t1act);SFREE(t1ini);}
+  if((ithermal[0]==1)||(ithermal[0]>=3)){SFREE(t1act);SFREE(t1ini);}
   
-  if(*ithermal>1){
+  if(ithermal[0]>1){
     SFREE(itg);SFREE(ieg);SFREE(kontri);SFREE(nloadtr);
     SFREE(nactdog);SFREE(nacteq);SFREE(ineighe);
     SFREE(tarea);SFREE(tenv);SFREE(fenv);SFREE(qfx);
