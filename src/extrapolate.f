@@ -53,7 +53,8 @@
      &     tlayer(4),
      &     dlayer(4),xlayer(mi(3),4),thickness,xs2(3,7),xl2(3,8),
      &     xsj2(3),shp2(7,8),thicke(mi(3),*),coloc(3,8),
-     &     xwedge(2,2,9),a14(8,14),a6(6,6)
+     &     xwedge(2,2,9),a14(8,14),a6(6,6),
+     &     py5(5,5),py13(13,13),py13f(13,13)
 !     
       include "gauss.f"
 !     
@@ -350,6 +351,111 @@
      &     0.11111d0, 0.32628d0,
      &     0.11111d0/
 !     
+!
+      data py5 /
+!
+!  Based on Bergot shape model
+!     HIGHER-ORDER FINITE ELEMENTS FOR HYBRID MESHES
+!     USING NEW NODAL PYRAMIDAL ELEMENTS
+!     Bedrosion shape will give same final result
+     & 2.234011d0,-0.550781d0, 0.180051d0,-0.550781d0,-0.140625d0,
+     &-0.550781d0, 2.234011d0,-0.550781d0, 0.180051d0,-0.140625d0,
+     & 0.180051d0,-0.550781d0, 2.234011d0,-0.550781d0,-0.140625d0,
+     &-0.550781d0, 0.180051d0,-0.550781d0, 2.234011d0,-0.140625d0,
+     &-0.312500d0,-0.312500d0,-0.312500d0,-0.312500d0, 1.562500d0/
+!
+!
+      data py13 /
+!
+!    Based on Browning/Bedrosian shape model from
+!    Felippe.f90 by John Burkardt
+!
+     &  3.250951d0, 1.652505d0,-0.898736d0, 1.652505d0,-0.210812d0,
+     & -0.444506d0, 1.009234d0, 1.009234d0,-0.444506d0, 2.344269d0,
+     & -0.045693d0,-0.108637d0,-0.045693d0,
+     &  1.652505d0, 3.250951d0, 1.652505d0,-0.898736d0,-0.210812d0,
+     & -0.444506d0,-0.444506d0, 1.009234d0, 1.009234d0,-0.045693d0,
+     &  2.344269d0,-0.045693d0,-0.108637d0,
+     & -0.898736d0, 1.652505d0, 3.250951d0, 1.652505d0,-0.210812d0,
+     &  1.009234d0,-0.444506d0,-0.444506d0, 1.009234d0,-0.108637d0,
+     & -0.045693d0, 2.344269d0,-0.045693d0,
+     &  1.652505d0,-0.898736d0, 1.652505d0, 3.250951d0,-0.210812d0,
+     &  1.009234d0, 1.009234d0,-0.444506d0,-0.444506d0,-0.045693d0,
+     & -0.108637d0,-0.045693d0, 2.344269d0,
+     & -4.747744d0, 1.431839d0, 1.431839d0,-4.747744d0,-0.281095d0,
+     & -1.987315d0,-0.376381d0,-1.987315d0, 2.545063d0,-0.888842d0,
+     &  0.252020d0, 0.252020d0,-0.888842d0,
+     &  1.431839d0,-4.747744d0,-4.747744d0, 1.431839d0,-0.281095d0,
+     & -1.987315d0, 2.545063d0,-1.987315d0,-0.376381d0, 0.252020d0,
+     & -0.888842d0,-0.888842d0, 0.252020d0,
+     & -4.747744d0,-4.747744d0, 1.431839d0, 1.431839d0,-0.281095d0,
+     &  2.545063d0,-1.987315d0,-0.376381d0,-1.987315d0,-0.888842d0,
+     & -0.888842d0, 0.252020d0, 0.252020d0,
+     &  1.431839d0, 1.431839d0,-4.747744d0,-4.747744d0,-0.281095d0,
+     & -0.376381d0,-1.987315d0, 2.545063d0,-1.987315d0, 0.252020d0,
+     &  0.252020d0,-0.888842d0,-0.888842d0,
+     &  3.412271d0,-0.389755d0,-0.152851d0,-0.389755d0, 0.191604d0,
+     &  0.866756d0,-0.018345d0,-0.018345d0, 0.866756d0,-0.037861d0,
+     &  0.115692d0,-0.067333d0, 0.115692d0,
+     & -0.389755d0, 3.412271d0,-0.389755d0,-0.152851d0, 0.191604d0,
+     &  0.866756d0, 0.866756d0,-0.018345d0,-0.018345d0, 0.115692d0,
+     & -0.037861d0, 0.115692d0,-0.067333d0,
+     & -0.152851d0,-0.389755d0, 3.412271d0,-0.389755d0, 0.191604d0,
+     & -0.018345d0, 0.866756d0, 0.866756d0,-0.018345d0,-0.067333d0,
+     &  0.115692d0,-0.037861d0, 0.115692d0,
+     & -0.389755d0,-0.152851d0,-0.389755d0, 3.412271d0, 0.191604d0,
+     & -0.018345d0,-0.018345d0, 0.866756d0, 0.866756d0, 0.115692d0,
+     & -0.067333d0, 0.115692d0,-0.037861d0,
+     & -0.505326d0,-0.505326d0,-0.505326d0,-0.505326d0, 2.201213d0,
+     & -0.020329d0,-0.020329d0,-0.020329d0,-0.020329d0, 0.003207d0,
+     &  0.003207d0, 0.003207d0, 0.003207d0/
+!
+      data py13f /
+!
+!     Based on Felippa shape model from
+!     A Compendium of FEM Integration Rules for CAS Work 
+!     $I.8.2 PyraGaussRuleInfo
+!
+     &  2.595476d0,  0.997030d0, -1.554211d0,  0.997030d0,  0.045062d0,
+     & -0.590483d0,  0.863258d0,  0.863258d0, -0.590483d0,  2.322207d0,
+     & -0.067755d0, -0.130699d0, -0.067755d0,
+     &  0.997030d0,  2.595476d0,  0.997030d0, -1.554211d0,  0.045062d0,
+     & -0.590483d0, -0.590483d0,  0.863258d0,  0.863258d0, -0.067755d0,
+     &  2.322207d0, -0.067755d0, -0.130699d0,
+     & -1.554211d0,  0.997030d0,  2.595476d0,  0.997030d0,  0.045062d0,
+     &  0.863258d0, -0.590483d0, -0.590483d0,  0.863258d0, -0.130699d0,
+     & -0.067755d0,  2.322207d0, -0.067755d0,
+     &  0.997030d0, -1.554211d0,  0.997030d0,  2.595476d0,  0.045062d0,
+     &  0.863258d0,  0.863258d0, -0.590483d0, -0.590483d0, -0.067755d0,
+     & -0.130699d0, -0.067755d0,  2.322207d0,
+     & -4.049115d0,  2.130468d0,  2.130468d0, -4.049115d0, -0.553815d0,
+     & -1.831728d0, -0.220794d0, -1.831728d0,  2.700650d0, -0.865327d0,
+     &  0.275535d0,  0.275535d0, -0.865327d0,
+     &  2.130468d0, -4.049115d0, -4.049115d0,  2.130468d0, -0.553815d0,
+     & -1.831728d0,  2.700650d0, -1.831728d0, -0.220794d0,  0.275535d0,
+     & -0.865327d0, -0.865327d0,  0.275535d0,
+     & -4.049115d0, -4.049115d0,  2.130468d0,  2.130468d0, -0.553815d0,
+     &  2.700650d0, -1.831728d0, -0.220794d0, -1.831728d0, -0.865327d0,
+     & -0.865327d0,  0.275535d0,  0.275535d0,
+     &  2.130468d0,  2.130468d0, -4.049115d0, -4.049115d0, -0.553815d0,
+     & -0.220794d0, -1.831728d0,  2.700650d0, -1.831728d0,  0.275535d0,
+     &  0.275535d0, -0.865327d0, -0.865327d0,
+     &  3.298905d0, -0.503121d0, -0.266217d0, -0.503121d0,  0.235858d0,
+     &  0.841509d0, -0.043592d0, -0.043592d0,  0.841509d0, -0.041677d0,
+     &  0.111876d0, -0.071148d0,  0.111876d0,
+     & -0.503121d0,  3.298905d0, -0.503121d0, -0.266217d0,  0.235858d0,
+     &  0.841509d0,  0.841509d0, -0.043592d0, -0.043592d0,  0.111876d0,
+     & -0.041677d0,  0.111876d0, -0.071148d0,
+     & -0.266217d0, -0.503121d0,  3.298905d0, -0.503121d0,  0.235858d0,
+     & -0.043592d0,  0.841509d0,  0.841509d0, -0.043592d0, -0.071148d0,
+     &  0.111876d0, -0.041677d0,  0.111876d0,
+     & -0.503121d0, -0.266217d0, -0.503121d0,  3.298905d0,  0.235858d0,
+     & -0.043592d0, -0.043592d0,  0.841509d0,  0.841509d0,  0.111876d0,
+     & -0.071148d0,  0.111876d0, -0.041677d0,
+     & -0.224478d0, -0.224478d0, -0.224478d0, -0.224478d0,  2.091580d0,
+     &  0.042217d0,  0.042217d0,  0.042217d0,  0.042217d0,  0.012660d0,
+     &  0.012660d0,  0.012660d0,  0.012660d0/
+
       data iflag /1/
 !     
       do i=1,nk
@@ -390,6 +496,10 @@
           nope=20
         elseif(lakonl(4:4).eq.'8') then
           nope=8
+        elseif(lakonl(4:5).eq.'13') then
+          nope=13
+        elseif(lakonl(4:4).eq.'5') then
+          nope=5
         elseif(lakonl(4:5).eq.'10') then
           nope=10
         elseif(lakonl(4:4).eq.'4') then
@@ -523,6 +633,10 @@
               mint3d=4
             elseif(lakon(i)(4:4).eq.'4') then
               mint3d=1
+            elseif(lakon(i)(4:4).eq.'5') then
+              mint3d=5
+            elseif(lakon(i)(4:5).eq.'13') then
+              mint3d=13
             elseif(lakon(i)(4:5).eq.'15') then
               if(lakonl(7:8).eq.'LC') then
                 mint3d=6*nlayer
@@ -610,6 +724,23 @@
                 et=gauss3d4(2,j)
                 ze=gauss3d4(3,j)
                 weight=weight3d4(j)
+              elseif(lakonl(4:4).eq.'5') then
+                xi=pyra5d3(1,j)
+                et=pyra5d3(2,j)
+                ze=pyra5d3(3,j)
+                weight=wpyra5d3(j)
+              elseif(lakonl(4:5).eq.'13') then
+                if(lakonl(6:6).eq.'F') then
+                  xi=pyra13d3f(1,j)
+                  et=pyra13d3f(2,j)
+                  ze=pyra13d3f(3,j)
+                  weight=wpyra13d3f(j)
+                else
+                  xi=pyra13d3(1,j)
+                  et=pyra13d3(2,j)
+                  ze=pyra13d3(3,j)
+                  weight=wpyra13d3(j)
+                endif
               elseif(lakon(i)(4:5).eq.'15') then
                 if(lakonl(7:8).ne.'LC') then
                   xi=gauss3d8(1,j)
@@ -669,6 +800,14 @@
                 call shape10tet(xi,et,ze,xl,xsj,shp,iflag)
               elseif(nope.eq.4) then
                 call shape4tet(xi,et,ze,xl,xsj,shp,iflag)
+              elseif(nope.eq.5) then
+                call shape5p(xi,et,ze,xl,xsj,shp,iflag)
+              elseif(nope.eq.13) then
+                if(lakonl(6:6).eq.'F') then
+                  call shape13pf(xi,et,ze,xl,xsj,shp,iflag)
+                else
+                  call shape13p(xi,et,ze,xl,xsj,shp,iflag)
+                endif
               elseif(nope.eq.15) then
                 call shape15w(xi,et,ze,xl,xsj,shp,iflag)
               else
@@ -784,6 +923,35 @@ c     Bernhardi end
                   enddo
                 enddo
               endif
+            elseif(lakonl(4:5).eq.'13') then
+              if(lakonl(6:6).eq.'F') then
+                do j=1,13
+                  do k=1,nfield
+                    field(k,j)=0.d0
+                    do l=1,13
+                      field(k,j)=field(k,j)+py13f(j,l)*yiloc(k,l)
+                    enddo
+                  enddo
+                enddo
+              else
+                do j=1,13
+                  do k=1,nfield
+                    field(k,j)=0.d0
+                    do l=1,13
+                      field(k,j)=field(k,j)+py13(j,l)*yiloc(k,l)
+                    enddo
+                  enddo
+                enddo
+              endif
+            elseif(lakonl(4:4).eq.'5') then
+              do j=1,5
+                do k=1,nfield
+                  field(k,j)=0.d0
+                  do l=1,5
+                    field(k,j)=field(k,j)+py5(j,l)*yiloc(k,l)
+                  enddo
+                enddo
+              enddo
             elseif(lakonl(4:4).eq.'8') then
               do j=1,8
                 do k=1,nfield
@@ -814,7 +982,7 @@ c     Bernhardi end
                   field(k,j)=yiloc(k,1)
                 enddo
               enddo
-            elseif(lakonl(4:4).eq.'1') then
+            elseif(lakonl(4:5).eq.'15') then
               if(lakonl(7:8).ne.'LC') then
                 do j=1,6
                   do k=1,nfield
@@ -903,6 +1071,35 @@ c     Bernhardi end
                 enddo
               enddo
             endif
+          elseif(lakonl(4:5).eq.'13') then
+            if(lakonl(6:6).eq.'F') then
+              do j=1,13
+                do k=1,nfield
+                  field(k,j)=0.d0
+                  do l=1,13
+                    field(k,j)=field(k,j)+py13f(j,l)*yi(k,l,i)
+                  enddo
+                enddo
+              enddo
+            else
+              do j=1,13
+                do k=1,nfield
+                  field(k,j)=0.d0
+                  do l=1,13
+                    field(k,j)=field(k,j)+py13(j,l)*yi(k,l,i)
+                  enddo
+                enddo
+              enddo
+            endif
+          elseif(lakonl(4:4).eq.'5') then
+            do j=1,5
+              do k=1,nfield
+                field(k,j)=0.d0
+                do l=1,5
+                  field(k,j)=field(k,j)+py5(j,l)*yi(k,l,i)
+                enddo
+              enddo
+            enddo
           elseif(lakonl(4:4).eq.'8') then
             do j=1,8
               do k=1,nfield
@@ -933,7 +1130,7 @@ c     Bernhardi end
                 field(k,j)=yi(k,1,i)
               enddo
             enddo
-          elseif(lakonl(4:4).eq.'1') then
+          elseif(lakonl(4:5).eq.'15') then
             if(lakonl(7:8).ne.'LC') then
               do j=1,6
                 do k=1,nfield
