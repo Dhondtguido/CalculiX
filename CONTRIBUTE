@@ -10,16 +10,7 @@ For non-trivial changes, please use the following process:
 
 **Discourse discussion → validation → GitHub issue → pull request → review and integration**
 
-Discuss the proposal before implementation if it involves:
-
-- A non-trivial feature
-- Refactoring
-- An API or architectural decision
-- The build system
-- A new dependency or technology
-- Platform-specific behavior
-
-Early discussion helps determine whether the change fits the project’s direction and avoids unnecessary implementation and review effort.
+Discuss significant features, refactoring, API or architectural decisions, build-system changes, new dependencies, and platform-specific behavior before implementation. Early discussion helps determine whether a proposal fits the project’s direction and avoids unnecessary implementation and review effort.
 
 ## Reporting Problems
 
@@ -44,7 +35,6 @@ Each pull request should:
 - Contain only the refactoring necessary for that change
 - Explain the problem, approach, and relevant design decisions
 - Include a minimal example and verification or validation
-- Include a regression test where applicable
 - Consider all relevant platforms
 
 Pull requests may be closed without detailed review if they introduce substantial changes without prior discussion or do not follow these guidelines.
@@ -61,19 +51,19 @@ Please discuss a change before implementation if it:
 - Adds functionality the project does not intend to maintain
 - Works only on selected platforms without technical necessity
 
-Backward compatibility should not be added automatically. API changes and compatibility measures require an explicit assessment of their benefits, complexity, and maintenance cost.
+API changes and compatibility measures require an explicit assessment of their benefits, complexity, and maintenance cost. Backward compatibility should not be achieved by duplicating APIs without prior discussion.
 
 Large refactoring and unrelated cleanup should be submitted separately. Refactoring must have a clear technical justification and should not accompany a feature merely because the affected code could also be reorganized.
 
 ## AI-Assisted Contributions
 
-AI-assisted contributions are welcome, but their use must be disclosed.
+AI-assisted contributions are welcome, but their use must be disclosed. Each contribution must be submitted and represented by an identifiable human who takes responsibility for it.
 
 State:
 
-- Which tools were used
-- Which parts of the contribution were AI-generated or materially AI-assisted
-- How the generated results were reviewed and validated
+- Which AI tools and, where known, models were used
+- Which parts of the contribution were generated or materially influenced by AI
+- How the results were reviewed and validated
 
 Contributors remain fully responsible for their submissions and must be able to explain the implementation, its design decisions, and its interaction with the existing code.
 
@@ -83,13 +73,15 @@ Undisclosed or insufficiently understood AI-assisted contributions may be closed
 
 A good contribution:
 
-- Provides broad value beyond one application
 - Minimizes additional complexity
 - Includes a minimal example
 - Can be verified or validated
-- Includes a suitable test case
+- Includes suitable tests for new or changed behavior
+- Is implemented consistently across the relevant element types and analysis procedures
 - Fits the project’s long-term direction
 - Can be maintained on the relevant platforms
+- Documents new capabilities in the user manual
+- Passes the existing test suite
 
 Contributions are not limited to code. Reproducible bug reports, regression tests, documentation improvements, validation examples, and well-developed feature proposals are also valuable.
 
