@@ -5691,3 +5691,11 @@ Dec 2002        - started to work on single crystal plasticity
  7 Nov 2026     - made some changes in mohrcoulomb.f
 
  10 Nov 2026    - made a change in flowoutput.f
+
+ 8 Dec 2026     - included MOHRCOULOMB in readinput.c
+                - replaced two instances of pastix_solve by plastix_cleanup
+		  in massless.c
+		- included information on the PAX line in the frd-file
+		  in the documentation
+
+ 

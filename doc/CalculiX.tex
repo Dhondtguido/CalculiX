@@ -12911,7 +12911,9 @@ sign of $\partial \psi / \partial \varphi$. If this quantity is positive the
   the center of the element and reevaluating $\psi$. This procedure is
   repeated for all elements. For good accuracy the response from the element
   for which $||u^2+v^2+w^2||$ is maximum (always evaluated at the center of
-  the element) is taken.
+  the element) is taken. However, one should be aware that modes may exist for
+  which the wave in some nodes moves cw, while in other nodes it moves ccw
+  (test example fullseg\_asym.inp).
 
 
 Finally one word of caution on frequency calculations with axisymmetric
@@ -21672,7 +21674,25 @@ multiple point constraints between the slave and master side. If the nodes do
 not match on a one-to-one basis a slave node is connected to a master face. To
 this end the master side is triangulated. The resulting triangulation is
 stored in file TriMasterCyclicSymmetryModel.frd and can be viewed with
-CalculiX GraphiX. 
+CalculiX GraphiX.
+
+The direction of the axis (from point a to point b) given by the user may be
+reverted within CalculiX, since internally the axis is supposed to be such
+that while looking in its positive direction one turns clockwise while moving
+from the dependent nodes to the independent nodes of the cyclic symmetry
+tie.
+
+For output purposes on the PAX line in the frd-file, this internal direction is inverted if
+the nodal diameter requested by the user is larger than half
+the number of segments and smaller than the total number of segments, modulo the
+number of segments. In all other cases the internal direction is not
+inverted. Consequently, inversion of the internal direcion happens if
+
+\begin{equation}
+  N-\left[ \text{int} \left( \frac{N}{M} \right) \right] M > \frac{MJ}{2}.
+\end{equation}
+
+\noindent Here, $N$ is the nodal diameter and $M$ is the number of segments.
 
 \bigskip
 First line for all but fluid periodic calculations:
@@ -24911,6 +24931,7 @@ used. The eigenfrequencies are always stored in file jobname.dat.
 At the start
 of a frequency calculation all single point constraint boundary conditions,
 which may be zero due to previous steps, are set to zero.
+
 \bigskip
 
 First line:
