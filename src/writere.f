@@ -18,7 +18,8 @@
 !
       subroutine writere()
 !
-!     writes a header for each eigenfrequency in the .dat file
+!     writes a real part header in the .dat file (complex eigenmodes,
+!     steady state dynamics)
 !
       implicit none
 !
