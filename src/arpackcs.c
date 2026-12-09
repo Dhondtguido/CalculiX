@@ -90,7 +90,7 @@ void arpackcs(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
     *ielmatt=NULL,net,imag,icomplex,kkv,kk6,iinc=1,nev,ncv,kscale=1,
     mxiter,lprev,ilength,ij,i1,i2,iel,ielset,node,indexe,nope,ml1,
     *inocs=NULL,*ielcs=NULL,jj,l1,l2,ngraph,is,jrow,kflag=2,
-    *inotrt=NULL,symmetryflag=0,inputformat=0,ifreebody,*iy=NULL,
+    *inotrt=NULL,symmetryflag=0,inputformat=0,*iy=NULL,
     mass=1, stiffness=1, buckling=0, rhsi=0, intscheme=0,*ncocon=NULL,
     coriolis=0,iworsttime,l3,iray,mt,kkx,im,ne0,*integerglob=NULL,
     *nshcon=NULL,one=1,ncont=0,*itietri=NULL,neq2,iprestrsav=0,
@@ -100,7 +100,7 @@ void arpackcs(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
     mpcfree,memmpc_,icascade,maxlenmpc,nkon0,iit=-1,*irow=NULL,nasym=0,
     kmax1,kmax2,icfd=0,*inomat=NULL,*ipkon=NULL,*kon=NULL,*ielmat=NULL,
     *ielorien=NULL,*islavact=NULL,*islavsurfold=NULL,nslavs_prev_step,
-    maxprevcontel,iflagact=0,*nmc=NULL,icutb=0,ialeatoric=0,
+    maxprevcontel,*nmc=NULL,icutb=0,ialeatoric=0,
     *iponoeln=NULL,*inoeln=NULL,network=0,ioffr,nrhs=1,*iponoel=NULL,
     ioffrl,igreen=0,mscalmethod=0,kref,*jqw=NULL,*iroww=NULL,nzsw,
     *islavquadel=NULL,*irowt=NULL,*jqt=NULL,mortartrafoflag=0,
@@ -124,7 +124,7 @@ void arpackcs(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
     *workev=NULL,*ener=NULL,*xstate=NULL,cdnimag,*temp_array2=NULL,
     sigmai=0,amp,ampmax,*zstorage=NULL,*au=NULL,*ad=NULL,cdnreal,
     *b=NULL,*aub=NULL,*adb=NULL,*pslavsurf=NULL,*pmastsurf=NULL,
-    *cdnt=NULL,*cdnr=NULL,*cdni=NULL,*eme=NULL,alea=0.1,sum,
+    *cdnt=NULL,*cdnr=NULL,*cdni=NULL,*eme=NULL,alea=0.1,sum,setnull,
     *pslavsurfold=NULL,*energyini=NULL,*energy=NULL,xn[3],e1[3],e2[3],
     *smscale=NULL,*auw=NULL,*aut=NULL,*dam=NULL,*damn=NULL,*errn=NULL,
     *dstorage=NULL,*distorage=NULL,*physcon=NULL,dtvol,wavespeed[*nmat];
@@ -976,6 +976,18 @@ void arpackcs(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
 	}
       }
       SFREE(temp_array2);SFREE(iy);
+  
+      /* check that the (nev-2) lowest eigenvalues come in pairs 
+         (for nasym=0) */
+
+      /*    if(nasym==0){
+	for(j=0;j<nev-2;j=j+2){
+	  if(fabs((d[j]-d[j+1]))>1.e-5*d[j+1]){
+	    printf(" *ERROR in arpackcs: the (n-2) lowest eigenvalues\n do not come in pairs:\n eigenvalue number %d value %e\n eigenvalue number %d value %e\n\n",j+1,d[j],j+2,d[j+1]);
+	    FORTRAN(stop,());
+	  }
+	}
+	}*/
       
       /* writing the eigenvalues and eigenfrequencies to file */
       
