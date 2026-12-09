@@ -70,6 +70,13 @@ set_source_files_properties(
   PROPERTIES OBJECT_DEPENDS "${CCX_BUILD_TIMESTAMP}"
 )
 
+# version of the executable (DEVELOPMENT unless given)
+set(CCX_VERSION "" CACHE STRING "version compiled into CalculiX (default: DEVELOPMENT)")
+if(CCX_VERSION)
+  set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/buildinfo.c"
+    APPEND PROPERTY COMPILE_DEFINITIONS "CCX_VERSION=\"${CCX_VERSION}\"")
+endif()
+
 add_library(ccx ${SOURCES})
 target_compile_definitions(ccx PUBLIC
   ARCH=${CMAKE_SYSTEM_NAME}
