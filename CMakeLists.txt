@@ -16,8 +16,7 @@
 
 cmake_minimum_required(VERSION 3.28)
 
-project(CalculiX)
-enable_language(C Fortran)
+project(CalculiX LANGUAGES C Fortran)
 
 # options
 option(CALCULIX_INT64 "build CalculiX with 64-bit integers (ILP64)" OFF)
