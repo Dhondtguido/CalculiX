@@ -803,6 +803,7 @@ shape8q.f \
 shape8qtilde.f \
 shape8qtilde_lin.f \
 shellsections.f \
+shelltosolidcouplings.f \
 sigini.f \
 skip.f \
 slavintmortar.f \
@@ -925,6 +926,7 @@ updatecontpen.f \
 updatecontpen_load.f \
 updategeodata.f \
 us3_sub.f \
+cora2d.f \
 us4_sub.f \
 userefinedmeshs.f \
 userelements.f \

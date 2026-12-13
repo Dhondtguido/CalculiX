@@ -479,6 +479,13 @@
      &       ipol,inl,ipoinp,inp,ipoinpc,alpha,ctrl,iexpl,tincf,
      &       ttime,nener,ier)
 !     
+      elseif(textpart(1)(1:21).eq.'*SHELLTOSOLIDCOUPLING') then
+        call shelltosolidcouplings(inpc,textpart,set,istartset,
+     &       iendset,ialset,nset,ipompc,nodempc,coefmpc,nmpc,nmpc_,
+     &       mpcfree,ikmpc,ilmpc,labmpc,co,ipkon,kon,lakon,ne,nk,
+     &       ielprop,prop,istep,istat,n,iline,ipol,inl,ipoinp,inp,
+     &       ipoinpc,ier)
+!
       elseif(textpart(1)(1:9).eq.'*COUPLING')
      &       then
         call couplings(inpc,textpart,set,istartset,iendset,

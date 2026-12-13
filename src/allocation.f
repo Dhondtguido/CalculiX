@@ -2146,6 +2146,38 @@ c            nmpc_=nmpc_+3
           if((istat.lt.0).or.(key.eq.1)) exit
           nprint_=nprint_+n
         enddo
+      elseif(textpart(1)(1:21).eq.'*SHELLTOSOLIDCOUPLING') then
+!
+!        Six MPCs per shell node, with at most three terms for each
+!        distinct solid node on the surface in every equation.
+!
+         l=0
+         ii=0
+         do i=2,n
+            if(textpart(i)(1:5).eq.'NSET=') then
+               noset=textpart(i)(6:85)
+               noset(81:81)=' '
+               ipos=index(noset,' ')
+               noset(ipos:ipos)='N'
+               call cident81(set,noset,nset_,id)
+               if(id.gt.0) then
+                  if(set(id).eq.noset) l=meminset(id)
+               endif
+            elseif(textpart(i)(1:8).eq.'SURFACE=') then
+               surface=textpart(i)(9:88)
+               surface(81:81)=' '
+               ipos=index(surface,' ')
+               surface(ipos:ipos)='T'
+               call cident81(set,surface,nset_,id)
+               if(id.gt.0) then
+                  if(set(id).eq.surface) ii=meminset(id)
+               endif
+            endif
+         enddo
+         nmpc_=nmpc_+6*l
+         memmpc_=memmpc_+6*l+18*l*min(8*ii,nk_)
+         call getnewline(inpc,textpart,istat,n,key,iline,ipol,inl,
+     &        ipoinp,inp,ipoinpc)
       elseif(textpart(1)(1:13).eq.'*SHELLSECTION') then
         composite=.false.
         do i=2,n

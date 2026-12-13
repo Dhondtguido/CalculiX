@@ -558,3 +558,36 @@
       !
       RETURN
       END
+!
+      SUBROUTINE us4_drill(X,dk,Ki)
+!
+!     drilling stabilization, linear case: penalizes the difference
+!     between each nodal drilling rotation and the in-plane rotation
+!     of the membrane field at the element center, so that rigid
+!     body motions carry no energy
+!
+      IMPLICIT NONE
+      REAL*8, INTENT(IN)    :: X(4,3),dk
+      REAL*8, INTENT(INOUT) :: Ki(24,24)
+      REAL*8 :: Nrs(4),dNr(4),dNs(4),Jm(2,2),invJm(2,2),detJm,
+     &     detinvJm,dNx(4),dNy(4),g(24),ri,si
+      INTEGER :: i,j,k,a
+!
+      ri=0.d0
+      si=0.d0
+      call us4_Ni(ri,si,X,Nrs,dNr,dNs,Jm,invJm,detJm,detinvJm,dNx,dNy)
+      do i=1,4
+         g(:)=0.d0
+         do a=1,4
+            g(6*a-5)=0.5d0*dNy(a)
+            g(6*a-4)=-0.5d0*dNx(a)
+         enddo
+         g(6*i)=1.d0
+         do j=1,24
+            do k=1,24
+               Ki(j,k)=Ki(j,k)+dk*g(j)*g(k)
+            enddo
+         enddo
+      enddo
+      RETURN
+      END

@@ -463,10 +463,16 @@
           kdmax = abs(Kshell(k,k))
         endif
       enddo
-      Kshell(6,6)   = kdmax/10000.d0
-      Kshell(12,12) = kdmax/10000.d0
-      Kshell(18,18) = kdmax/10000.d0
-      Kshell(24,24) = kdmax/10000.d0        
+      if((iperturb(1).eq.1).or.(iperturb(2).eq.1)) then
+!        corotational case: the spring acts on the deformational
+!        drilling rotation only
+         Kshell(6,6)   = kdmax/10000.d0
+         Kshell(12,12) = kdmax/10000.d0
+         Kshell(18,18) = kdmax/10000.d0
+         Kshell(24,24) = kdmax/10000.d0
+      else
+         call us4_drill(x,kdmax/10000.d0,Kshell)
+      endif
       !
       if((iperturb(1).eq.1).or.(iperturb(2).eq.1)) then
 !
