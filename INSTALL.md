@@ -48,6 +48,8 @@ cmake -B build/gnu-lp64-debug --preset gnu-lp64 -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/gnu-lp64-debug -j
 ```
 
+The executable reports its version as `DEVELOPMENT` unless another one is given at configure time, e.g. `cmake --preset gnu-lp64 -DCCX_VERSION=2.24` (with make: `make CCX_VERSION=2.24`).
+
 **Note:** If the dependencies are not installed to standard paths, CMake might fail discovering them automatically. See section 2.3 below on how to tell CMake where to look in such cases. 
 
 ### 2.1 Building with Intel oneAPI compilers
