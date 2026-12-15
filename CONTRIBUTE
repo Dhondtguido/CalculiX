@@ -14,7 +14,7 @@ Discuss significant features, refactoring, API or architectural decisions, build
 
 ## Reporting Problems
 
-Unexpected behavior should first be discussed in the **Analysis Issues** section on Discourse.
+Unexpected behavior should first be discussed in the **Analysis Issues** section on Discourse, unless you are absolutely certain about your issue (e.g. obvious crashes).
 
 Please:
 
