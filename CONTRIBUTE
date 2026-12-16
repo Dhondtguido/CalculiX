@@ -1,1 +1,88 @@
-put your contribute guidelines in here
+# Contributing
+
+Contributions to CalculiX are welcome. These guidelines help contributors prepare proposals that can be reviewed efficiently and maintained over the long term.
+
+CalculiX is not developed like a typical community-driven project. Every change must be understood by the maintainers before integration. Technical correctness alone does not guarantee acceptance. Changes are also evaluated for stability, maintainability, broad applicability, platform compatibility, complexity, and long-term maintenance effort.
+
+## Recommended Process
+
+For non-trivial changes, please use the following process:
+
+**Discourse discussion → validation → GitHub issue → pull request → review and integration**
+
+Discuss significant features, refactoring, API or architectural decisions, build-system changes, new dependencies, and platform-specific behavior before implementation. Early discussion helps determine whether a proposal fits the project’s direction and avoids unnecessary implementation and review effort.
+
+## Reporting Problems
+
+Unexpected behavior should first be discussed in the **Analysis Issues** section on Discourse, unless you are absolutely certain about your issue (e.g. obvious crashes).
+
+Please:
+
+1. Provide a minimal reproducible example.
+2. Confirm that the behavior is not caused by the model setup.
+3. Open a GitHub issue once the problem has been confirmed.
+4. Link the relevant Discourse discussion.
+
+This keeps GitHub focused on actionable development work while preserving technical discussions in a searchable form.
+
+## Pull Requests
+
+Pull requests are the preferred way to propose code changes. They provide a basis for review and integration, although they may not be merged directly due to the project’s development workflow.
+
+Each pull request should:
+
+- Address one bug, feature, or improvement
+- Contain only the refactoring necessary for that change
+- Explain the problem, approach, and relevant design decisions
+- Include a minimal example and verification or validation
+- Consider all relevant platforms
+
+Pull requests may be closed without detailed review if they introduce substantial changes without prior discussion or do not follow these guidelines.
+
+## Scope and Design
+
+Please discuss a change before implementation if it:
+
+- Breaks or extends an existing API
+- Introduces an overlapping or redundant API
+- Changes the architecture or build system
+- Adds a dependency, tool, or technology
+- Duplicates existing functionality
+- Adds functionality the project does not intend to maintain
+- Works only on selected platforms without technical necessity
+
+API changes and compatibility measures require an explicit assessment of their benefits, complexity, and maintenance cost. Backward compatibility should not be achieved by duplicating APIs without prior discussion.
+
+Large refactoring and unrelated cleanup should be submitted separately. Refactoring must have a clear technical justification and should not accompany a feature merely because the affected code could also be reorganized.
+
+## AI-Assisted Contributions
+
+AI-assisted contributions are welcome, but their use must be disclosed. Each contribution must be submitted and represented by an identifiable human who takes responsibility for it.
+
+State:
+
+- Which AI tools and, where known, models were used
+- Which parts of the contribution were generated or materially influenced by AI
+- How the results were reviewed and validated
+
+Contributors remain fully responsible for their submissions and must be able to explain the implementation, its design decisions, and its interaction with the existing code.
+
+Undisclosed or insufficiently understood AI-assisted contributions may be closed without detailed review.
+
+## What Makes a Good Contribution?
+
+A good contribution:
+
+- Minimizes additional complexity
+- Includes a minimal example
+- Can be verified or validated
+- Includes suitable tests for new or changed behavior
+- Is implemented consistently across the relevant element types and analysis procedures
+- Fits the project’s long-term direction
+- Can be maintained on the relevant platforms
+- Documents new capabilities in the user manual
+- Passes the existing test suite
+
+Contributions are not limited to code. Reproducible bug reports, regression tests, documentation improvements, validation examples, and well-developed feature proposals are also valuable.
+
+Changes that are highly specialized or outside the maintained scope can be developed in a fork and proposed for broader discussion later.
