@@ -18,7 +18,8 @@
 !
       subroutine writeim()
 !
-!     writes a header for each eigenfrequency in the .dat file
+!     writes an imaginary part header in the .dat file (complex
+!     eigenmodes, steady state dynamics)
 !
       implicit none
 !
