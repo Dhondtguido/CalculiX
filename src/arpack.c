@@ -85,6 +85,7 @@ void arpack(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
 
   ITG *inum=NULL,k,ido,ldz,iparam[11],ipntr[14],lworkl,ngraph=1,im,
     info,rvec=1,*select=NULL,lfin,j,lint,iout,ielas=1,icmd=0,mt=mi[1]+1,
+    retry_count=0,retry_ncv=0,
     iinc=1,nev,ncv,mxiter,jrow,iprestrsav=0,nramp=-1,inoelsize,*inoel=NULL,
     mass[2]={1,1}, stiffness=1, buckling=0, rhsi=0, intscheme=0,noddiam=-1,
     coriolis=0,symmetryflag=0,inputformat=0,*ipneigh=NULL,*neigh=NULL,ne0,
@@ -703,9 +704,11 @@ void arpack(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
     NNEW(resid,double,neq[1]);
     NNEW(z,double,(long long)ncv*neq[1]);
     NNEW(workd,double,3*neq[1]);
+    NNEW(temp_array,double,neq[1]);
 
     /* for the limits: look for "ierr = -3" in dsaupd.f and dnaupd.f */
     
+arpack_restart:
     if(nasym==1){
 
       /* nev+2 <= ncv <= n */
@@ -743,8 +746,6 @@ void arpack(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
       FORTRAN(dsaupd,(&ido,bmat,&neq[1],which,&nev,&tol,resid,&ncv,z,&ldz,iparam,ipntr,workd,
 		      workl,&lworkl,&info));
     }
-    
-    NNEW(temp_array,double,neq[1]);
     
     while((ido==-1)||(ido==1)||(ido==2)){
       if(ido==-1){
@@ -849,11 +850,45 @@ void arpack(double *co, ITG *nk, ITG **konp, ITG **ipkonp, char **lakonp,
 			iparam,ipntr,workd,workl,&lworkl,&info));
       }
     }
+
+    if((info==-9999)&&(nasym==0)&&(retry_count==0)){
+      retry_ncv=iparam[4];
+      if((retry_ncv>nev)&&(retry_ncv<ncv)&&(retry_ncv<=neq[1])){
+        printf(" *INFO in arpack: dsaupd could not extend the factorization; "
+               "restarting once with ncv=%" ITGFORMAT
+               " (from %" ITGFORMAT ")\n\n",retry_ncv,ncv);
+        ncv=retry_ncv;
+        lworkl=ncv*(8+ncv);
+        ido=0;
+        info=0;
+        for(j=0;j<11;j++){iparam[j]=0;}
+        for(j=0;j<14;j++){ipntr[j]=0;}
+        iparam[0]=1;
+        iparam[2]=mei[2];
+        iparam[3]=1;
+        iparam[6]=3;
+        retry_count++;
+        goto arpack_restart;
+      }
+    }
     
     if(info!=0){
       printf(" *ERROR in d[n,s]aupd: info=%" ITGFORMAT "\n",info);
-      printf("       # of converged eigenvalues=%" ITGFORMAT "\n\n",iparam[4]);
-    }         
+      if(info==-9999){
+        printf("       size of partial factorization=%" ITGFORMAT "\n\n",
+               iparam[4]);
+      }else{
+        printf("       # of converged eigenvalues=%" ITGFORMAT "\n\n",iparam[4]);
+      }
+    }
+
+    if((info<0)||(iparam[4]<0)||(iparam[4]>nev)){
+      printf(" *ERROR in arpack: refusing eigenvalue extraction "
+             "(info=%" ITGFORMAT ", values=%" ITGFORMAT
+             ", requested=%" ITGFORMAT ")\n\n",
+             info,iparam[4],nev);
+      FORTRAN(stop,());
+    }
     
     NNEW(select,ITG,ncv);
     
