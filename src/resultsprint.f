@@ -130,11 +130,11 @@
         if(prlab(i)(1:3).eq.'SOF') then
           nfield=6
           ndim=6
-          if((norien.gt.0).and.(filab(3)(6:6).eq.'L')) then
-            iorienloc=1
-          else
-            iorienloc=0
-          endif
+!
+!         calculation is done in the global system, therefore the
+!         stress in the global system is required.
+!
+          iorienloc=0
           cflag=filab(3)(5:5)
           iforce=0
 !     
