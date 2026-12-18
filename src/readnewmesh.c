@@ -471,7 +471,7 @@ void readnewmesh(char *jobnamec,ITG *nboun,ITG *nodeboun,ITG *iamboun,
 
 }
 
-/* subroutine for multithreading of calcenergy */
+/* subroutine for multithreading of genratio */
 
 void *genratiomt(ITG *i){
 

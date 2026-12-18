@@ -414,7 +414,7 @@ void results(double *co,ITG *nk,ITG *kon,ITG *ipkon,char *lakon,ITG *ne,
 
     ipkon1=ipkon;lakon1=lakon;kon1=kon;co1=co;ener1=ener;mi1=mi;
     ne1=ne;thicke1=thicke;ielmat1=ielmat;ielprop1=ielprop;
-    prop1=prop;
+    prop1=prop;mortar1=mortar;
 
     /* calculating the energy */
 	
@@ -552,7 +552,7 @@ void *calcenergymt(ITG *i){
 
   FORTRAN(calcenergy,(ipkon1,lakon1,kon1,co1,ener1,mi1,ne1,
 		      thicke1,ielmat1,&energy1[indexenergy],
-		      ielprop1,prop1,&nea,&neb));
+		      ielprop1,prop1,&nea,&neb,mortar1));
 
   return NULL;
 }

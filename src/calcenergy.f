@@ -17,7 +17,7 @@
 !     Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 !
       subroutine calcenergy(ipkon,lakon,kon,co,ener,mi,ne,
-     &     thicke,ielmat,energy,ielprop,prop,nea,neb)
+     &     thicke,ielmat,energy,ielprop,prop,nea,neb,mortar)
 !
 !     calculates the energy in a *DYNAMIC calculation
 !
@@ -25,8 +25,8 @@
 !
       character*8 lakon(*),lakonl
 !
-      integer ipkon(*),nelem,kon(*),mi(*),nope,indexe,i,j,k,
-     &  konl(20),mint3d,jj,iflag,ne,ki,kl,ilayer,nlayer,kk,
+      integer ipkon(*),nelem,kon(*),mi(*),nope,indexe,i,j,k,igauss,
+     &  konl(20),mint3d,jj,iflag,ne,ki,kl,ilayer,nlayer,kk,mortar,
      &  nopes,ielmat(mi(3),*),mint2d,null,ielprop(*),nea,neb
 !
       real*8 ener(2,mi(1),*),enerinttot,enerint,co(3,*),prop(*),
@@ -187,9 +187,15 @@
          elseif(lakonl(4:5).eq.'6') then
             mint3d=2
          elseif(lakonl(1:2).eq.'ES') then
-            if(lakonl(7:7).eq.'C') then
+           if(lakonl(7:7).eq.'C') then
+             if(mortar.eq.0) then
                enerelc=ener(1,1,nelem)
                enervic=ener(2,1,nelem)
+             elseif(mortar.eq.1) then
+               igauss=kon(indexe+kon(ipkon(nelem))+1)
+               enerelc=ener(1,1,igauss)
+               enervic=ener(2,1,igauss)
+             endif
             else
                enerint=ener(1,1,nelem)
             endif

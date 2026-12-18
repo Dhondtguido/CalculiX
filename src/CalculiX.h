@@ -380,7 +380,7 @@ void FORTRAN(calcenergy,(ITG *ipkon,char *lakon,ITG *kon,double *co,
                          double *ener,ITG *mi,ITG *ne,double *thicke,
                          ITG *ielmat,
                          double *energy,ITG *ielprop,double *prop,ITG *nea,
-                         ITG *neb));
+                         ITG *neb,ITG *mortar));
 
 void FORTRAN(calcglobmastsurf,(ITG *ne,ITG *ipkon,ITG *kon,char *lakon,
 			       ITG *nk,char *set,ITG *istartset,ITG *iendset,

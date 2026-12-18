@@ -5702,3 +5702,4 @@ Dec 2002        - started to work on single crystal plasticity
 
  18 Dec 2026    - corrected an error yielding wrong section forcs if
                   a local orientation was defined.
+                - removed an error in calcenergy.f
