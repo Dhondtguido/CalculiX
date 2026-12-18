@@ -1434,6 +1434,71 @@
       RETURN
       END
       !  
+      SUBROUTINE us3_Kg(X,STRES,H,KG)
+      IMPLICIT NONE
+      REAL*8 X(3,3),STRES(6,3),H,KG(18,18)
+      REAL*8 DX(3),DY(3),ZGP(3),WGP(3),SIG(3,3),G(2,3,18)
+      REAL*8 DET,AE,FAC,VALUE
+      INTEGER GP,NODE,ID,P,Q,I
+      !
+      ! Geometric stiffness from the in-plane prestress resultants.
+      ! The three stress samples are located at z=-h/2,0,+h/2.
+      !
+      KG(:,:)=0.D0
+      ! X is node-major: X(node,local-coordinate), as produced by us3_xu.
+      DET=(X(2,1)-X(1,1))*(X(3,2)-X(1,2))
+     &   -(X(3,1)-X(1,1))*(X(2,2)-X(1,2))
+      AE=0.5D0*DABS(DET)
+      DX(1)=(X(2,2)-X(3,2))/DET
+      DY(1)=(X(3,1)-X(2,1))/DET
+      DX(2)=(X(3,2)-X(1,2))/DET
+      DY(2)=(X(1,1)-X(3,1))/DET
+      DX(3)=(X(1,2)-X(2,2))/DET
+      DY(3)=(X(2,1)-X(1,1))/DET
+      ZGP(1)=-0.5D0*H
+      ZGP(2)=0.D0
+      ZGP(3)=0.5D0*H
+      WGP(1)=2.D0/6.D0
+      WGP(2)=8.D0/6.D0
+      WGP(3)=2.D0/6.D0
+      !
+      DO GP=1,3
+        SIG(:,:)=0.D0
+        SIG(1,1)=STRES(1,GP)
+        SIG(2,2)=STRES(2,GP)
+        SIG(1,2)=STRES(4,GP)
+        SIG(2,1)=STRES(4,GP)
+        G(:,:,:)=0.D0
+        DO NODE=1,3
+          ID=6*(NODE-1)
+          G(1,1,ID+1)=DX(NODE)
+          G(2,1,ID+1)=DY(NODE)
+          G(1,2,ID+2)=DX(NODE)
+          G(2,2,ID+2)=DY(NODE)
+          G(1,3,ID+3)=DX(NODE)
+          G(2,3,ID+3)=DY(NODE)
+          G(1,2,ID+4)=-ZGP(GP)*DX(NODE)
+          G(2,2,ID+4)=-ZGP(GP)*DY(NODE)
+          G(1,1,ID+5)=ZGP(GP)*DX(NODE)
+          G(2,1,ID+5)=ZGP(GP)*DY(NODE)
+        ENDDO
+        FAC=AE*0.5D0*H*WGP(GP)
+        DO P=1,18
+          DO Q=1,18
+            VALUE=0.D0
+            DO I=1,3
+              VALUE=VALUE+SIG(1,1)*G(1,I,P)*G(1,I,Q)
+     &             +SIG(2,2)*G(2,I,P)*G(2,I,Q)
+     &             +SIG(1,2)*(G(1,I,P)*G(2,I,Q)
+     &             +G(2,I,P)*G(1,I,Q))
+            ENDDO
+            KG(P,Q)=KG(P,Q)-FAC*VALUE
+          ENDDO
+        ENDDO
+      ENDDO
+      RETURN
+      END
+      !
       SUBROUTINE us3_xu(x,ushell,ueg,xg,tm,vl)   
       IMPLICIT NONE  
       REAL*8, INTENT(IN)  :: xg(3,3),tm(3,3),vl(6,3)            
