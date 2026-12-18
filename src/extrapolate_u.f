@@ -38,6 +38,10 @@
          call extrapolate_u1(yi,yn,ipkon,inum,kon,lakon,nfield,nk,
      &        ne,mi,ndim,orab,ielorien,co,iorienloc,cflag,
      &        vold,iforce,ielmat,thicke,ielprop,prop,i)
+      elseif(lakon(i)(2:4).eq.'B31') then
+         call extrapolate_ub31(yi,yn,ipkon,inum,kon,lakon,nfield,nk,
+     &        ne,mi,ndim,orab,ielorien,co,iorienloc,cflag,
+     &        vold,iforce,ielmat,thicke,ielprop,prop,i)
       elseif(lakon(i)(2:3).eq.'S3') then
          call extrapolate_us3(yi,yn,ipkon,inum,kon,lakon,nfield,nk,
      &        ne,mi,ndim,orab,ielorien,co,iorienloc,cflag,

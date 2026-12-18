@@ -64,6 +64,10 @@ c     enddo
 !     
         if(lakonl(1:1).eq.'F') then
           cycle
+!       User element node count is encoded in the eighth character.
+!       Test U before continuum-type digit tests (e.g. UB31, US45).
+        elseif(lakonl(1:1).eq.'U') then
+          nope=ichar(lakonl(8:8))
         elseif(lakonl(4:4).eq.'2') then
           nope=20
         elseif(lakonl(4:4).eq.'8') then
@@ -87,8 +91,6 @@ c     enddo
           nope=nope+1
           inum(kon(indexe+nope))=-1
           cycle
-        elseif(lakonl(1:1).eq.'U') then
-          nope=ichar(lakonl(8:8))
         else
           cycle
         endif
