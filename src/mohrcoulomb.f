@@ -274,7 +274,12 @@
      &       s1xs2(3)*(sb(3)-sa)
         dn=dsqrt(s1xs2(1)**2+s1xs2(2)**2+s1xs2(3)**2)*dsb
         if(dn.gt.0.d0) ps1s2=ps1s2/dn
-        if((ps1r1.le.0.d0).and.(ps1s2.le.0.d0)) then
+!     
+!     without dilatation and cohesion every isochoric trial stress lies
+!     on the boundary to the apex; the tolerance here and in the sector
+!     VI test below keeps it out of the singular apex return.
+!     
+        if((ps1r1.le.0.d0).and.(ps1s2.le.1.d-10)) then
           iregion=2
         else
 !     
@@ -301,7 +306,7 @@
      &         s6xs1(3)*(sb(3)-sa)
           dn=dsqrt(s6xs1(1)**2+s6xs1(2)**2+s6xs1(3)**2)*dsb
           if(dn.gt.0.d0) ps6s1=ps6s1/dn
-          if((ps1r6.ge.0.d0).and.(ps6s1.le.0.d0)) then
+          if((ps1r6.ge.0.d0).and.(ps6s1.le.1.d-10)) then
             iregion=3
           else
             iregion=4
