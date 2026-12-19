@@ -243,7 +243,7 @@
      &     x(3,3),Ds(2,2),Qs(2,2),Qin(3,3),Dm(3,3),Db(3,3),Dc(3,3),
      &     Kp(18,18),Km(18,18),tmg(18,18),Kshell(18,18),dett,dettt,
      &     Mshell(18,18),Dmi(3,3),Dbi(3,3),Dsi(2,2),di,gpthick(3,2),
-     &     pres,fpres(18),Ae,elcon(0:ncmat_,ntmat_,*)
+     &     Kgeo(18,18),pres,fpres(18),Ae,elcon(0:ncmat_,ntmat_,*)
 !      
       gpthick(1,1)=+1.d0
       gpthick(2,1)= 0.d0
@@ -294,8 +294,20 @@
         call exit(201)
       endif
 !
-      if((buckling.eq.1).or.(coriolis.eq.1)) then
-        write(*,*) '*ERROR in e_c3d_US3: no buckling'
+      if(buckling.eq.1) then
+        s(:,:)=0.d0
+        sm(:,:)=0.d0
+        call us3_Kg(x,stx(1,1,nelem),h,Kgeo)
+        do i=1,18
+          do j=1,18
+            sm(i,j)=Kgeo(i,j)
+          enddo
+        enddo
+        return
+      endif
+!
+      if(coriolis.eq.1) then
+        write(*,*) '*ERROR in e_c3d_US3: no Coriolis'
         write(*,*) '       calculation for this type of element'
         call exit(201)
       endif      
