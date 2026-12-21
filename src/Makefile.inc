@@ -407,7 +407,6 @@ getnewline.f \
 getnodel.f \
 getnodesinitetmesh.f \
 getnumberofnodes.f \
-getversion.f \
 globalcrackresults.f \
 greens.f \
 hcfs.f \

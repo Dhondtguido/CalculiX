@@ -44,7 +44,9 @@ CalculiX_i8: $(OCCXMAIN) CalculiX.a $(LIBS)
 CalculiX.a: $(OCCXF) $(OCCXC) buildinfo.o
 	ar vr $@ $?
 
-# buildinfo.c contains the compile time. It is not part of SCCXC, since it
-# has to be recompiled whenever any other object file changes
+# buildinfo.c contains the compile time and the version. It is not part of
+# SCCXC, since it has to be recompiled whenever any other object file
+# changes. The version is DEVELOPMENT unless given, e.g. make CCX_VERSION=2.24
 
 buildinfo.o: $(OCCXMAIN) $(OCCXF) $(OCCXC)
+buildinfo.o: CFLAGS += $(if $(CCX_VERSION),-DCCX_VERSION='"$(CCX_VERSION)"')

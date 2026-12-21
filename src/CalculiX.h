@@ -72,8 +72,9 @@
 #define ITGFORMAT "d"
 #endif
 
-/* compile time of the executable, defined in buildinfo.c */
+/* compile time and version of the executable, defined in buildinfo.c */
 extern const char ccx_compiletime[];
+extern const char ccx_version[];
 
 void FORTRAN(actideacti,(char *set,ITG *nset,ITG *istartset,ITG *iendset,
                          ITG *ialset,char *objectset,ITG *ipkon,ITG *ibject,
@@ -2037,6 +2038,8 @@ void FORTRAN(getnodesinitetmesh,(ITG *ne,char *lakon,ITG *ipkon,ITG *kon,
 				 ITG *ipoface,ITG *nk));
 
 ITG getSystemCPUs();;
+
+void FORTRAN(getversion,(char *version));
     
 void FORTRAN(globalcrackresults,(ITG *nfront,ITG *ifront,double *wk1,
 				 double *wk2,double *wk3,double *dkeq,
