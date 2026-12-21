@@ -1979,6 +1979,8 @@ void steadystate(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,ITG 
 
       /* real response */
 
+      if(*nprint>0) FORTRAN(writere,());
+
       if(iprescribedboundary){
       
 	/* calculating displacements/temperatures */
@@ -2073,6 +2075,8 @@ void steadystate(double **cop,ITG *nk,ITG **konp,ITG **ipkonp,char **lakonp,ITG 
       if(strcmp1(&filab[1044],"ZZS")==0){SFREE(ipneigh);SFREE(neigh);}
 
       /* imaginary response */
+
+      if(*nprint>0) FORTRAN(writeim,());
 
       if(iprescribedboundary){
       
