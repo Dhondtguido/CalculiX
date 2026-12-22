@@ -59,4 +59,4 @@ Von Mises stress in a turbine segment
 * * *
 
   
-[CalculiX home page (further information, downloads)](http://www.calculix.de)
+[CalculiX home page (further information, downloads)](https://www.calculix.de)
