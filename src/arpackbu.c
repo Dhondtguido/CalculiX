@@ -206,7 +206,7 @@ void arpackbu(double *co, ITG *nk, ITG *kon, ITG *ipkon, char *lakon,
   SFREE(eei);SFREE(stiini);SFREE(emeini);SFREE(vini);
   if(*nener==1) SFREE(enerini);
 
-  SFREE(v);SFREE(fn);SFREE(stx);SFREE(inum);
+  SFREE(v);SFREE(fn);SFREE(inum);
   iout=1;
 
   /* determining the system matrix and the external forces */
@@ -350,6 +350,9 @@ void arpackbu(double *co, ITG *nk, ITG *kon, ITG *ipkon, char *lakon,
   /* calculating the displacements and the stresses and storing */
   /* the results in frd format for each valid eigenmode */
 
+  /* stx contains the reference-load stresses used during buckling
+     matrix assembly.  Keep it alive until that assembly is complete. */
+  SFREE(stx);
   NNEW(v,double,mt**nk);
   NNEW(fn,double,mt**nk);
   NNEW(stn,double,6**nk);
