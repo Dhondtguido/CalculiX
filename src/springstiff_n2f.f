@@ -181,6 +181,11 @@
             enddo
          endif
 !     
+!        change in spring length (as in springforc_n2f.f); needed
+!        to find the tangent of a nonlinear spring
+!
+         val=voldl(1,1)*xn(1)+voldl(2,1)*xn(2)+voldl(3,1)*xn(3)
+!
 !     interpolating the material data
 !     
          call materialdata_sp(elcon,nelcon,imat,ntmat_,i,t1l,
@@ -246,6 +251,12 @@
             enddo
          endif
 !     
+!        change in spring length (as in springforc_n2f.f); needed
+!        to find the tangent of a nonlinear spring
+!
+         val=(voldl(1,1)*xn1(1)+voldl(2,1)*xn1(2)+voldl(3,1)*xn1(3))
+     &      -(voldl(1,2)*xn2(1)+voldl(2,2)*xn2(2)+voldl(3,2)*xn2(3))
+!
 !     interpolating the material data
 !     
          call materialdata_sp(elcon,nelcon,imat,ntmat_,i,t1l,
