@@ -310,9 +310,9 @@
 !     damage constants
 !
       if(ndmat_.gt.0) then
-        write(15)(dmcon(i),i=1,(ndmat_+1)*ntmat_*nmat)
-        write(15)(ndmcon(i),i=1,2*nmat)
-        write(15)(dam(i),i=1,mi(1)*ne)
+        read(15)(dmcon(i),i=1,(ndmat_+1)*ntmat_*nmat)
+        read(15)(ndmcon(i),i=1,2*nmat)
+        read(15)(dam(i),i=1,mi(1)*ne)
       endif
 !     
 !     density
